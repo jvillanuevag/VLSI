@@ -13,8 +13,7 @@ OBJS+= ../femto_UN/src/uart.v
 OBJS+= ../femto_UN/src/perip_mult.v
 OBJS+= ../femto_UN/src/mult.v
 OBJS+= ../femto_UN/src/bram.v
-OBJS+= ../femto_UN/src/MappedSPIFlash.v
-OBJS+= ../femto_UN/src/MappedSPIRAM.v
+OBJS+= ../femto_UN/src/Unified_SPI_Controller.v
 
 //OBJS+= cores/spi_flash/MappedSPIFlash.v
 SIM_OBJS = cores/sim_spi_flash/spiflash.v

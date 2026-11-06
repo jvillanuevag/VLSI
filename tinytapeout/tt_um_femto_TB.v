@@ -17,13 +17,13 @@ wire VGND = 1'b0;
 
   wire TXD;
   wire spi_cs;
-  wire spi_clk;
-  wire spi_miso;
-  wire spi_mosi;
   wire spi_cs_n_ram;
-  wire spi_clk_ram;
-  wire spi_miso_ram;
-  wire spi_mosi_ram;
+  wire spi_clk;
+  wire spi_mosi;
+  wire spi_miso;
+  wire ram_so;
+  wire mem_busy_debug;
+  wire debug_out;
   wire ena = 1'b1;      // diseño habilitado, como en el chip real
   wire reset_n = 1'b1;  // VDD siempre alimentado
 
@@ -36,8 +36,8 @@ tt_um_femto uut(
     .VPWR   (VPWR),
     .VGND   (VGND),
 `endif
-    .ui_in  ({4'b0000, interrupt_request, RXD, spi_miso_ram, spi_miso}),
-    .uo_out ({TXD, LEDS, spi_clk, spi_clk_ram, spi_cs_n_ram, spi_cs, spi_mosi_ram, spi_mosi}));
+    .ui_in  ({4'b0000, interrupt_request, RXD, 1'b0, spi_miso}),
+    .uo_out ({TXD, LEDS, debug_out, mem_busy_debug, spi_cs_n_ram, spi_cs, spi_clk, spi_mosi}));
 
 
   // Takes in input byte and serializes it 
@@ -67,18 +67,22 @@ tt_um_femto uut(
 	.csb(spi_cs),
 	.clk(spi_clk),
 	.io0(spi_mosi), // MOSI
-	.io1(spi_miso) // MISO
+	.io1(spi_miso)  // MISO (tri-state en flash)
 );
 
 
   FRAM_SPI flashram0(
    .CSB(spi_cs_n_ram),     // Chip Select (activo en bajo)
-   .SCK(spi_clk_ram),    // SPI Clock
-   .SI(spi_mosi_ram),     // Serial Input (MOSI)
-   .SO(spi_miso_ram),     // Serial Output (MISO)
+   .SCK(spi_clk),          // SPI Clock compartido
+   .SI(spi_mosi),          // MOSI compartido
+   .SO(ram_so),            // Salida de RAM
    .VDD(reset_n),
    .WPB(1'b1)
   );
+
+  // Búfer tri-state para emular el comportamiento real del pin MISO de la RAM
+  assign spi_miso = (!spi_cs_n_ram) ? ram_so : 1'bz;
+  pullup(spi_miso);
 
 
 
