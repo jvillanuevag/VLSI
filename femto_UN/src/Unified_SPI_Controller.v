@@ -72,9 +72,8 @@ module Unified_SPI_Controller #(
     end
 
     // Señal busy hacia el procesador:
-    // Debe activarse también inmediatamente cuando wr se solicita en ST_IDLE,
-    // para que la CPU FemtoRV32 no pase de largo en WAIT_ALU_OR_MEM.
-    assign mem_busy = (state != ST_IDLE) || wr;
+    // Debe activarse inmediatamente cuando wr o rd se solicitan en ST_IDLE.
+    assign mem_busy = (state != ST_IDLE) || wr || rd;
 
     always @(posedge clk or negedge resetn) begin
         if (!resetn) begin

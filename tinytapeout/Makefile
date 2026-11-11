@@ -36,6 +36,12 @@ sim:
 	vvp a.out
 	gtkwave tt_um_femto_TB.vcd
 
+sim-unit:
+	rm -f a.out *.vcd
+	iverilog tb_Unified_SPI_Controller.v ../femto_UN/src/Unified_SPI_Controller.v ${SIM_OBJS}
+	vvp a.out
+	gtkwave tb_Unified_SPI_Controller.vcd
+
 COCOTB_MAKEFILES := $(shell cocotb-config --makefiles)
 COCOTB_SOURCES := $(abspath tt_um_femto_cocotb.v $(OBJS))
 
