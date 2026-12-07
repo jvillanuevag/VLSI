@@ -3,37 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FemtoRV32 VLSI — OpenRAM 1RW, Bus SPI Compartido, IRQ y PCB FRAM</title>
+  <title>FemtoRV32 · VLSI — OpenRAM 1RW, Bus SPI, IRQ y PCB FRAM</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --bg-sidebar: #161b22;
-      --bg-card: #161b22;
-      --bg-code: #0b0f14;
-      --border: #30363d;
+      --bg: #0c0f12;
+      --bg-sidebar: #11161b;
+      --bg-card: #151b22;
+      --bg-code: #0a0d10;
+      --border: #232c36;
       --text: #e6edf3;
-      --text-muted: #8b949e;
-      --accent: #58a6ff;
-      --accent-soft: rgba(88, 166, 255, 0.14);
+      --text-muted: #8b98a5;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-border: rgba(45, 212, 191, 0.35);
       --green: #3fb950;
-      --green-soft: rgba(63, 185, 80, 0.15);
-      --amber: #d29922;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --green-soft: rgba(63, 185, 80, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
     }
     [data-theme="light"] {
       --bg: #ffffff;
       --bg-sidebar: #f6f8fa;
-      --bg-card: #f6f8fa;
-      --bg-code: #f0f3f6;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --text-muted: #59636e;
-      --accent: #0969da;
-      --accent-soft: rgba(9, 105, 218, 0.10);
-      --green: #1a7f37;
-      --green-soft: rgba(26, 127, 55, 0.12);
-      --amber: #9a6700;
-      --shadow: 0 6px 20px rgba(31, 35, 40, 0.08);
+      --bg-card: #f8fafc;
+      --bg-code: #f1f5f9;
+      --border: #dce3ea;
+      --text: #182026;
+      --text-muted: #5c6b77;
+      --accent: #0d9488;
+      --accent-soft: rgba(13, 148, 136, 0.10);
+      --accent-border: rgba(13, 148, 136, 0.35);
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.10);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.10);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -42,14 +46,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.65;
+      line-height: 1.68;
       display: flex;
       min-height: 100vh;
     }
 
     /* Sidebar */
     .sidebar {
-      width: 270px;
+      width: 280px;
       flex-shrink: 0;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
@@ -57,138 +61,205 @@
       top: 0;
       bottom: 0;
       left: 0;
-      overflow-y: auto;
-      padding: 1.4rem 1rem;
       display: flex;
       flex-direction: column;
       z-index: 20;
     }
-    .brand {
+    .sidebar-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding-bottom: 1rem;
-      margin-bottom: 1rem;
+      gap: 0.75rem;
+      padding: 1.35rem 1.25rem 1.1rem;
       border-bottom: 1px solid var(--border);
+    }
+    .chip-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .brand-title {
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: var(--text);
       text-decoration: none;
-      letter-spacing: -0.01em;
+      line-height: 1.2;
+      display: block;
     }
     .brand-sub {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-    .theme-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 0.3rem 0.55rem;
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .nav-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
       color: var(--text-muted);
-      margin: 0.9rem 0 0.4rem 0.6rem;
-      font-weight: 600;
+      display: block;
+      margin-top: 0.15rem;
+    }
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.9rem 0.85rem 1.2rem;
+    }
+    .nav-group {
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin: 1.15rem 0 0.4rem 0.75rem;
+      font-weight: 700;
     }
     .nav a {
       display: block;
-      padding: 0.48rem 0.7rem;
+      padding: 0.48rem 0.75rem;
       border-radius: 7px;
+      border-left: 2px solid transparent;
       color: var(--text-muted);
       text-decoration: none;
-      font-size: 0.9rem;
-      margin-bottom: 0.15rem;
+      font-size: 0.89rem;
+      margin-bottom: 0.12rem;
       transition: all 0.15s ease;
     }
-    .nav a:hover, .nav a.active {
+    .nav a:hover {
+      color: var(--text);
+      background: rgba(128, 128, 128, 0.08);
+    }
+    .nav a.active {
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--text);
       font-weight: 600;
+      border-left-color: var(--accent);
     }
     .sidebar-footer {
-      margin-top: auto;
-      padding-top: 1rem;
+      padding: 0.85rem 1rem;
       border-top: 1px solid var(--border);
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.82rem;
     }
-    .sidebar-footer a { color: var(--accent); text-decoration: none; }
+    .sidebar-footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .sidebar-footer a:hover { color: var(--accent); }
+    .theme-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-    /* Main content */
+    /* Main */
     .main {
-      margin-left: 270px;
+      margin-left: 280px;
       flex: 1;
-      max-width: 980px;
-      padding: 2.5rem 3rem 4rem;
+      max-width: 1020px;
+      padding: 2.5rem 3.2rem 5rem;
     }
     .hero {
-      padding-bottom: 1.5rem;
+      padding-bottom: 1.6rem;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 2rem;
+      margin-bottom: 2.2rem;
     }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
     .badge {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       padding: 0.22rem 0.65rem;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(88, 166, 255, 0.28);
+      border: 1px solid var(--accent-border);
     }
-    .badge.green {
-      background: var(--green-soft);
-      color: var(--green);
-      border-color: rgba(63, 185, 80, 0.3);
-    }
-    h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+    .badge.green { background: var(--green-soft); color: var(--green); border-color: rgba(63,185,80,0.32); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.32); }
+
+    h1 { font-size: 2.05rem; line-height: 1.2; margin: 0 0 0.7rem; letter-spacing: -0.02em; }
     h2 {
-      font-size: 1.45rem;
-      margin-top: 2.8rem;
+      font-size: 1.48rem;
+      margin-top: 3rem;
       margin-bottom: 0.9rem;
       padding-bottom: 0.45rem;
       border-bottom: 1px solid var(--border);
-      scroll-margin-top: 1.2rem;
+      scroll-margin-top: 1.4rem;
     }
-    h3 { font-size: 1.08rem; margin-top: 1.6rem; margin-bottom: 0.5rem; }
-    p { margin: 0.6rem 0 1rem; color: var(--text); }
+    h3 {
+      font-size: 1.1rem;
+      margin-top: 1.7rem;
+      margin-bottom: 0.55rem;
+      color: var(--text);
+      scroll-margin-top: 1.4rem;
+    }
+    p { margin: 0.55rem 0 1rem; }
+    ul, ol { padding-left: 1.35rem; margin: 0.4rem 0 1rem; }
+    li { margin-bottom: 0.35rem; }
     .muted { color: var(--text-muted); }
 
     /* KPI Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 0.9rem;
-      margin: 1.4rem 0 1.8rem;
+      margin: 1.5rem 0 0.5rem;
     }
     .kpi {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 1rem 1.1rem;
+      padding: 1rem 1.15rem;
     }
     .kpi-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
     .kpi-val.green { color: var(--green); }
-    .kpi-lbl { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .kpi-lbl { font-size: 0.79rem; color: var(--text-muted); margin-top: 0.22rem; }
+
+    /* Cards & Test cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.4rem;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+    .card-title { font-weight: 700; font-size: 0.98rem; }
+    .pill-pass {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(63,185,80,0.32);
+    }
 
     /* Tables */
     .table-wrap { overflow-x: auto; margin: 1rem 0 1.4rem; }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -198,12 +269,13 @@
       padding: 0.65rem 0.85rem;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      vertical-align: top;
     }
-    th { background: rgba(128, 128, 128, 0.08); font-weight: 600; font-size: 0.84rem; }
+    th { background: rgba(128, 128, 128, 0.08); font-weight: 600; font-size: 0.83rem; }
     tr:last-child td { border-bottom: none; }
     tr.highlight { background: var(--accent-soft); }
 
-    /* Callout */
+    /* Callouts */
     .callout {
       background: var(--bg-card);
       border-left: 4px solid var(--accent);
@@ -211,16 +283,17 @@
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       border-radius: 0 8px 8px 0;
-      padding: 0.9rem 1.1rem;
+      padding: 0.95rem 1.15rem;
       margin: 1.2rem 0;
       font-size: 0.92rem;
     }
     .callout.green { border-left-color: var(--green); }
+    .callout.amber { border-left-color: var(--amber); }
 
     /* Code */
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.85em;
+      font-size: 0.84em;
       background: var(--bg-code);
       border: 1px solid var(--border);
       padding: 0.12rem 0.36rem;
@@ -230,20 +303,21 @@
       background: var(--bg-code);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 1rem 1.1rem;
+      padding: 1rem 1.15rem;
       overflow-x: auto;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       line-height: 1.55;
+      margin: 0.8rem 0 1.2rem;
     }
     pre code { background: none; border: none; padding: 0; }
 
-    /* Figures & Gallery */
+    /* Figures */
     .figure {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 0.75rem;
-      margin: 1.1rem 0 1.6rem;
+      margin: 1.1rem 0 1.5rem;
       box-shadow: var(--shadow);
     }
     .figure img {
@@ -254,7 +328,7 @@
       cursor: zoom-in;
       background: #fff;
     }
-    .figure img.dark-bg { background: #0b0f14; }
+    .figure img.dark-bg { background: #0a0d10; }
     .figcaption {
       font-size: 0.82rem;
       color: var(--text-muted);
@@ -263,7 +337,7 @@
     }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 1rem;
     }
 
@@ -276,7 +350,7 @@
       padding: 0.55rem 1rem;
       border-radius: 8px;
       text-decoration: none;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       font-weight: 600;
       border: 1px solid var(--border);
       background: var(--bg-card);
@@ -284,15 +358,17 @@
       transition: all 0.15s ease;
     }
     .btn:hover { border-color: var(--accent); color: var(--accent); }
-    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn.primary:hover { opacity: 0.9; color: #fff; }
+    .btn.primary { background: var(--accent); color: #081214; border-color: var(--accent); }
+    .btn.primary:hover { opacity: 0.9; color: #081214; }
+    a.link { color: var(--accent); text-decoration: none; }
+    a.link:hover { text-decoration: underline; }
 
     /* Lightbox */
     .lightbox {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.9);
       z-index: 100;
       align-items: center;
       justify-content: center;
@@ -305,123 +381,253 @@
       max-height: 92vh;
       border-radius: 8px;
       background: #fff;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
       body { flex-direction: column; }
-      .main { margin-left: 0; padding: 1.5rem 1.2rem 3rem; }
+      .main { margin-left: 0; padding: 1.5rem 1.2rem 3.5rem; }
     }
   </style>
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand">
-      <a class="brand-title" href="#inicio">
-        FemtoRV32 VLSI
-        <span class="brand-sub">Sky130 · Tiny Tapeout</span>
-      </a>
-      <button class="theme-btn" id="themeToggle" title="Cambiar tema">☀️</button>
+    <div class="sidebar-header">
+      <div class="chip-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+          <rect x="9" y="9" width="6" height="6"></rect>
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+        </svg>
+      </div>
+      <div>
+        <a class="brand-title" href="#inicio">FemtoRV32 · VLSI</a>
+        <span class="brand-sub">RV32I · Sky130 · OpenRAM 1RW</span>
+      </div>
     </div>
 
-    <nav class="nav">
-      <div class="nav-label">Documentación</div>
-      <a href="#inicio" class="active">Inicio y Arquitectura</a>
-      <a href="#openram">OpenRAM 1RW vs 1RW1R</a>
-      <a href="#spi">Bus SPI Compartido</a>
-      <a href="#simulaciones">Simulaciones (GTKWave)</a>
-      <a href="#interrupciones">Interrupciones (IRQ)</a>
-      <a href="#pcb">PCB FRAM FM25V02A-G</a>
-      <a href="#rtl">Archivos RTL y Descargas</a>
-    </nav>
+    <div class="sidebar-scroll">
+      <nav class="nav">
+        <a href="#inicio" class="active">Inicio</a>
+
+        <div class="nav-group">Fundamentos</div>
+        <a href="#introduccion">Introducción y alcance</a>
+        <a href="#herramientas">Herramientas y flujo</a>
+        <a href="#comandos">Simulación y firmware</a>
+
+        <div class="nav-group">Arquitectura y Diseño</div>
+        <a href="#soc">SoC y mapa de memoria</a>
+        <a href="#openram">OpenRAM 1RW vs 1RW1R</a>
+        <a href="#cpu-irq">CPU FemtoRV32 e IRQ</a>
+        <a href="#spi">Bus SPI compartido</a>
+
+        <div class="nav-group">Verificación</div>
+        <a href="#pruebas-cocotb">Pruebas con cocotb</a>
+        <a href="#pruebas-verilog">Pruebas sin cocotb (Verilog)</a>
+        <a href="#limitaciones">Decisiones y limitaciones</a>
+
+        <div class="nav-group">Hardware y Entregables</div>
+        <a href="#pcb">PCB FRAM FM25V02A-G</a>
+        <a href="#rtl">Archivos RTL y descargas</a>
+      </nav>
+    </div>
 
     <div class="sidebar-footer">
-      <div>Autor: <strong>jvillanuevag</strong></div>
-      <div><a href="https://github.com/jvillanuevag/VLSI" target="_blank">Ver repositorio en GitHub →</a></div>
+      <a href="https://github.com/jvillanuevag/VLSI" target="_blank">Repositorio en GitHub ↗</a>
+      <button class="theme-btn" id="themeToggle" title="Cambiar tema">☀️ Tema</button>
     </div>
   </aside>
 
   <main class="main">
+    <!-- INICIO -->
     <header class="hero" id="inicio">
       <div class="badges">
-        <span class="badge">RISC-V RV32I · FemtoRV32</span>
+        <span class="badge">RISC-V RV32I · FemtoRV32 Quark</span>
         <span class="badge green">OpenRAM Sky130 32×32 (1RW)</span>
         <span class="badge">Bus SPI Unificado (5 pines)</span>
-        <span class="badge green">IRQ 64/64 PASS</span>
-        <span class="badge">PCB KiCad 10 · 0 DRC</span>
+        <span class="badge green">64/64 IRQ PASS</span>
+        <span class="badge amber">PCB KiCad 10 · 0 DRC</span>
       </div>
-      <h1>SoC FemtoRV32 con OpenRAM 1RW, Bus SPI Compartido, Interrupciones y PCB FRAM</h1>
+      <h1>Documentación Técnica — SoC FemtoRV32 en Tecnología Sky130</h1>
       <p class="muted">
-        Diseño, verificación RTL/cocotb/Icarus Verilog, integración de memoria SRAM Sky130 generada con OpenRAM y diseño de PCB de pruebas para Tiny Tapeout Demo Board.
+        Diseño, integración de memoria SRAM compilada con <strong>OpenRAM (1 puerto <code>1RW</code>)</strong>, controlador SPI compartido para Flash + FRAM externa, soporte de interrupciones por hardware, batería completa de verificación (<strong>con cocotb y sin cocotb</strong>) y diseño de PCB en KiCad 10 para <strong>Tiny Tapeout</strong>.
       </p>
 
       <div class="kpi-grid">
         <div class="kpi">
           <div class="kpi-val">45,859 µm²</div>
-          <div class="kpi-lbl">Área OpenRAM 1RW 32×32 (-38.8% vs 1RW1R)</div>
+          <div class="kpi-lbl">OpenRAM <code>1RW 32×32</code> (-38.8% vs <code>1RW1R</code>)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val green">7 / 7 PASS</div>
+          <div class="kpi-lbl">Suites verificadas (3 cocotb + 4 Verilog)</div>
         </div>
         <div class="kpi">
           <div class="kpi-val green">371 accesos</div>
-          <div class="kpi-lbl">Push/Pop verificados en <code>calculator.S</code></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val green">64 / 64 IRQ</div>
-          <div class="kpi-lbl">Interrupciones atendidas y retornadas (<code>mret</code>)</div>
+          <div class="kpi-lbl">Push/Pop reales en pila con <code>calculator.S</code></div>
         </div>
         <div class="kpi">
           <div class="kpi-val">0 errores DRC</div>
-          <div class="kpi-lbl">PCB 2 capas KiCad 10 (FM25V02A-G + W25Q32)</div>
+          <div class="kpi-lbl">PCB 2 capas <code>FM25V02A-G</code> + <code>W25Q32</code></div>
         </div>
       </div>
     </header>
 
-    <section>
-      <h3>Mapa de memoria del SoC (<code>femto_UN/src/femto.v</code>)</h3>
+    <!-- FUNDAMENTOS -->
+    <section id="introduccion">
+      <h2>Introducción y alcance</h2>
+      <p>
+        Partiendo del procesador <strong>FemtoRV32 Quark</strong> y del proyecto base de Tiny Tapeout del profesor Carlos Iván Camargo, este repositorio implementa y valida un sistema completo orientado a silicio <strong>SkyWater 130 nm (Sky130)</strong> bajo restricciones estrictas de pines y área:
+      </p>
+      <ul>
+        <li><strong>Memoria interna en silicio (OpenRAM <code>1RW</code>):</strong> compilación de la macro física <code>sky130_sram_1rw_32x32</code> (32 palabras × 32 bits = 128 bytes) y evaluación tanto como <strong>banco de registros</strong> (lectura secuencial en 2 ciclos) como en rol de <strong>mini-pila (stack)</strong> en <code>0x0001_0000</code>, comparándola frente a la variante colaborativa de 2 puertos (<code>1RW1R</code>) en <a class="link" href="https://github.com/dvillamor0/femto_UN" target="_blank">dvillamor0/femto_UN</a>.</li>
+        <li><strong>Bus SPI compartido (5 pines):</strong> unificación de la SPI Flash de programa y la SPI RAM / FRAM de variables en un único controlador desacoplado (<code>Unified_SPI_Controller.v</code>), con modo configurable de <strong>16 bits</strong> (FRAM real <code>FM25V02A-G</code>) y <strong>24 bits</strong> (modelo <code>spiram.v</code>).</li>
+        <li><strong>Interrupciones por hardware:</strong> verificación exhaustiva de la línea externa <code>interrupt_request</code> (<code>ui_in[3]</code>), el registro <em>sticky</em>, los CSRs (<code>mtvec</code>, <code>mstatus</code>, <code>mepc</code>, <code>mcause</code>) y el retorno <code>mret</code> sin alterar la pila ni el UART.</li>
+        <li><strong>Tarjeta de pruebas física (KiCad 10):</strong> PCB de 2 capas compatible mecánicamente con los conectores PMOD de la Tiny Tapeout Demo Board para probar la FRAM soldada <code>FM25V02A-G</code> junto a la Flash <code>W25Q32</code>.</li>
+      </ul>
+    </section>
+
+    <section id="herramientas">
+      <h2>Herramientas y entorno</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Dirección Base</th>
-              <th>Selector (<code>cs</code>)</th>
-              <th>Dispositivo</th>
-              <th>Función</th>
+              <th>Etapa</th>
+              <th>Herramienta</th>
+              <th>Uso en el proyecto</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>0x0000_0000</code></td>
-              <td><code>cs[0]</code></td>
-              <td>SPI Flash externa (<code>W25Q32</code>)</td>
-              <td>Memoria de programa (firmware RISC-V)</td>
-            </tr>
-            <tr class="highlight">
-              <td><code>0x0001_0000</code></td>
-              <td><code>cs[6]</code></td>
-              <td><strong>OpenRAM <code>sky130_sram_1rw_32x32</code></strong></td>
-              <td><strong>Mini-pila (Stack) interna — 32 × 32 bits (128 B)</strong></td>
+              <td>Compilación SRAM</td>
+              <td><strong>OpenRAM v1.2.50</strong> (PDK Sky130A)</td>
+              <td>Generación de vistas <code>.gds</code>, <code>.lef</code>, <code>.lib</code>, <code>.sp</code> y modelo Verilog <code>sky130_sram_1rw_32x32.v</code>.</td>
             </tr>
             <tr>
-              <td><code>0x0040_0000</code></td>
-              <td><code>cs[5]</code></td>
-              <td>UART (115200 baudios)</td>
-              <td>Consola serie <code>TXD</code> / <code>RXD</code> + <code>LEDS</code></td>
+              <td>Simulación RTL</td>
+              <td><strong>Icarus Verilog 12</strong> (<code>iverilog</code> / <code>vvp</code>) + <strong>GTKWave</strong></td>
+              <td>Simulaciones clásicas de sistema, controlador SPI, <code>calculator.S</code> e interrupciones.</td>
             </tr>
             <tr>
-              <td><code>0x0041_0000</code></td>
-              <td><code>cs[4]</code></td>
-              <td>SPI RAM / FRAM externa (<code>FM25V02A-G</code>)</td>
-              <td>Memoria de datos y variables (32 KB)</td>
+              <td>Verificación automática</td>
+              <td><strong>cocotb v2.1.0</strong> (Python 3.12)</td>
+              <td>Testbenches con modelos SPI Flash/RAM, decodificador UART 8N1 y monitores de <code>x0</code> y pila.</td>
+            </tr>
+            <tr>
+              <td>Firmware RISC-V</td>
+              <td><code>riscv32-unknown-elf-gcc / as / ld / objcopy</code></td>
+              <td>Ensamblado de <code>calculator.S</code>, <code>uart_full_demo.S</code> y subrutinas RV32I a <code>.bin</code> y <code>.hex</code>.</td>
+            </tr>
+            <tr>
+              <td>Esquemáticos RTL</td>
+              <td><strong>Yosys</strong> + <strong>netlistsvg</strong></td>
+              <td>Generación de diagramas RTL de <code>femto.v</code> y <code>Unified_SPI_Controller.v</code>.</td>
+            </tr>
+            <tr>
+              <td>Diseño de PCB</td>
+              <td><strong>KiCad 10.0.6</strong> (<code>pcbnew</code> API + <code>kicad-cli</code>)</td>
+              <td>Layout 2 capas, DRC automatizado, exportación de Gerbers/Excellon y renders 3D.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section id="openram">
-      <h2>1. OpenRAM: 1 Puerto (<code>1RW 32×32</code>) vs. 2 Puertos (<code>1RW1R 32×32</code>)</h2>
+    <section id="comandos">
+      <h2>Simulación y firmware (targets del <code>Makefile</code>)</h2>
+      <p>Todas las simulaciones se ejecutan desde <code>tinytapeout/</code> con un único comando:</p>
+      <pre><code>cd tinytapeout
+
+# --- Pruebas automáticas con cocotb ---
+make cocotb-openram   # Banco de registros OpenRAM 1RW (32x32) + monitor x0 + SPI + UART
+make cocotb-tareas    # Pila OpenRAM (0x0001) + variables en SPI RAM (0x0041) + UART
+make cocotb-calc      # Firmware REAL calculator.S sobre OpenRAM (3 * 4 = 0012)
+
+# --- Pruebas clásicas SIN cocotb (Icarus Verilog + GTKWave) ---
+make sim-unit         # Prueba unitaria de Unified_SPI_Controller (Flash + RAM 0xDEADBEEF)
+make sim-calc         # calculator.S completo con OpenRAM 32x32 (8*9=0072 y 8*7=0056)
+make sim-irq          # 64 pulsos de interrupción en uart_full_demo.S (s2: 0 -> 64)</code></pre>
+    </section>
+
+    <!-- ARQUITECTURA -->
+    <section id="soc">
+      <h2>SoC y mapa de memoria (<code>femto_UN/src/femto.v</code>)</h2>
       <p>
-        Se compiló la macro SRAM real en tecnología <strong>Sky130</strong> usando <strong>OpenRAM v1.2.50</strong> con un solo puerto lectura/escritura (<code>1RW</code>), y se comparó directamente contra la implementación colaborativa de <strong>2 puertos (<code>1RW1R</code>)</strong> en <a href="https://github.com/dvillamor0/femto_UN" target="_blank" style="color:var(--accent)">dvillamor0/femto_UN</a>.
+        El módulo top <code>tt_um_femto</code> instancia a <code>femto</code>, conectando el CPU <code>FemtoRV32</code> con el decodificador de direcciones de 16 bits superiores (<code>mem_address[31:16]</code>), la macro OpenRAM <code>stack_sram</code>, el controlador SPI compartido y el periférico UART.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rango de dirección</th>
+              <th>Chip Select (<code>cs</code>)</th>
+              <th>Recurso</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>0x0000_0000</code></td>
+              <td><code>cs[0]</code> (<code>7'b0000001</code>)</td>
+              <td>SPI Flash externa (<code>W25Q32</code>)</td>
+              <td>Código de programa RISC-V (lectura XIP comando <code>0x03</code>).</td>
+            </tr>
+            <tr class="highlight">
+              <td><code>0x0001_0000</code></td>
+              <td><code>cs[6]</code> (<code>7'b1000000</code>)</td>
+              <td><strong>OpenRAM <code>sky130_sram_1rw_32x32</code></strong></td>
+              <td><strong>Mini-pila (Stack) interna — 32 × 32 bits (128 bytes), acceso síncrono en 1 ciclo.</strong></td>
+            </tr>
+            <tr>
+              <td><code>0x0040_0000</code></td>
+              <td><code>cs[5]</code> (<code>7'b0100000</code>)</td>
+              <td>Periférico UART</td>
+              <td><code>+0x08</code> datos TX/RX (115200 baudios), <code>+0x10</code> control/estado y <code>LEDS</code>.</td>
+            </tr>
+            <tr>
+              <td><code>0x0041_0000</code></td>
+              <td><code>cs[4]</code> (<code>7'b0010000</code>)</td>
+              <td>SPI RAM / FRAM externa (<code>FM25V02A-G</code>)</td>
+              <td>Memoria de datos y variables (32 KB), comparte <code>SCK/MOSI/MISO</code> con la Flash.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Asignación de pines Tiny Tapeout (<code>tt_um_femto</code>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Puerto Tiny Tapeout</th>
+              <th>Señal interna</th>
+              <th>Dirección</th>
+              <th>Función</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>uo_out[0]</code></td><td><code>spi_mosi</code></td><td>Salida</td><td>MOSI compartido (Flash + FRAM)</td></tr>
+            <tr><td><code>uo_out[1]</code></td><td><code>spi_sck</code></td><td>Salida</td><td>Reloj SPI compartido (<code>CLK_DIV=2</code>)</td></tr>
+            <tr><td><code>uo_out[2]</code></td><td><code>spi_cs_flash_n</code></td><td>Salida</td><td>Chip Select activo en bajo de SPI Flash</td></tr>
+            <tr><td><code>uo_out[3]</code></td><td><code>spi_cs_ram_n</code></td><td>Salida</td><td>Chip Select activo en bajo de SPI RAM / FRAM</td></tr>
+            <tr><td><code>uo_out[4]</code></td><td><code>mem_busy_debug</code></td><td>Salida</td><td>Señal de depuración: bus SPI ocupado</td></tr>
+            <tr><td><code>uo_out[5]</code></td><td><code>debug_out</code></td><td>Salida</td><td>Señal de depuración: acceso activo a SPI RAM (<code>cs[4]</code>)</td></tr>
+            <tr><td><code>uo_out[6]</code></td><td><code>LEDS</code></td><td>Salida</td><td>LED de estado controlado por UART</td></tr>
+            <tr><td><code>uo_out[7]</code></td><td><code>TXD</code></td><td>Salida</td><td>Transmisión serie UART</td></tr>
+            <tr><td><code>ui_in[0]</code></td><td><code>spi_miso</code></td><td>Entrada</td><td>MISO compartido (tri-state por <code>/CS</code>)</td></tr>
+            <tr><td><code>ui_in[2]</code></td><td><code>RXD</code></td><td>Entrada</td><td>Recepción serie UART</td></tr>
+            <tr><td><code>ui_in[3]</code></td><td><code>interrupt_request</code></td><td>Entrada</td><td>Línea única de interrupción externa (activa en alto)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="openram">
+      <h2>OpenRAM: 1 Puerto (<code>1RW 32×32</code>) vs. 2 Puertos (<code>1RW1R 32×32</code>)</h2>
+      <p>
+        Uno de los aportes centrales del trabajo es el estudio comparativo de la macro SRAM compilada con <strong>OpenRAM v1.2.50</strong> en Sky130 con <strong>1 solo puerto (<code>1RW</code>)</strong> frente a la implementación de <strong>2 puertos (<code>1RW1R</code>)</strong> desarrollada en colaboración en <a class="link" href="https://github.com/dvillamor0/femto_UN" target="_blank">dvillamor0/femto_UN</a>.
       </p>
 
       <div class="table-wrap">
@@ -433,15 +639,15 @@
               <th>Puertos</th>
               <th>Capacidad</th>
               <th>Dimensiones (<code>.lef</code>)</th>
-              <th>Área Total</th>
-              <th>Ahorro vs 1RW1R</th>
+              <th>Área total</th>
+              <th>Ahorro vs <code>1RW1R</code></th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>sky130_sram_32x32_1rw1r</code></td>
               <td><code>dvillamor0/femto_UN</code></td>
-              <td>2 (<code>1RW1R</code>)</td>
+              <td><strong>2 (<code>1RW1R</code>)</strong></td>
               <td>32 × 32 (128 B)</td>
               <td><code>368.41 × 203.36 µm</code></td>
               <td><code>74,920 µm²</code></td>
@@ -469,98 +675,193 @@
         </table>
       </div>
 
-      <div class="callout">
-        <strong>Compromiso área vs. rendimiento:</strong> la macro <code>1RW</code> reduce el área en <strong>38.8%</strong> frente a la <code>1RW1R</code>. Cuando se emplea como banco de registros (<code>femtorv32_quark_un_irq_openram_rf.v</code>), serializa la lectura de <code>rs1</code> y <code>rs2</code> en 2 ciclos; dado que cada lectura de instrucción desde la SPI Flash toma ~260 ciclos, el impacto en desempeño es menor al <strong>0.4%</strong>. Como <strong>mini-pila de 32×32</strong> en <code>0x0001_0000</code>, opera en 1 ciclo sin penalización.
-      </div>
+      <h3>Dos usos verificados de <code>sky130_sram_1rw_32x32</code></h3>
+      <ol>
+        <li><strong>Como banco de registros RISC-V (<code>femtorv32_quark_un_irq_openram_rf.v</code>):</strong> dado que la macro <code>1RW</code> tiene un solo puerto, la FSM del CPU divide la lectura de operandos en dos ciclos consecutivos (<code>FETCH_REGS_1</code> lee <code>rs1</code>, <code>FETCH_REGS_2</code> lee <code>rs2</code>) y realiza la escritura de <code>rd</code> (con <code>rd != 0</code>) en el ciclo de <em>write-back</em>. Como cada instrucción traída de SPI Flash tarda ~260 ciclos, el ciclo adicional de lectura penaliza menos del <strong>0.4%</strong> del tiempo total mientras ahorra <strong>38.8% de silicio</strong>.</li>
+        <li><strong>Como mini-pila del sistema (<code>stack_sram</code> en <code>femto.v</code>):</strong> mapeada en <code>0x0001_0000</code> con <code>addr0 = {1'b0, mem_address[6:2]}</code> y <code>csb0 = ~(cs[6] &amp; (mem_rstrb | wr))</code>. Al ser un acceso único por instrucción (<code>sw</code> o <code>lw</code>), un solo puerto <code>1RW</code> es suficiente sin ningún ciclo extra.</li>
+      </ol>
 
       <div class="figure">
-        <img src="assets/rtl_femto_openram.svg" alt="Esquemático RTL FemtoRV32 con OpenRAM" />
-        <div class="figcaption">Esquemático RTL de <code>femto.v</code> integrando la macro OpenRAM <code>sky130_sram_1rw_32x32</code> (haz clic para ampliar).</div>
+        <img src="assets/rtl_femto_openram.svg" alt="Esquemático RTL de FemtoRV32 con OpenRAM" />
+        <div class="figcaption">Esquemático RTL generado con Yosys + netlistsvg de <code>femto.v</code> integrando la macro OpenRAM <code>sky130_sram_1rw_32x32</code> (haz clic para ampliar).</div>
       </div>
+    </section>
+
+    <section id="cpu-irq">
+      <h2>CPU FemtoRV32 e interrupciones por hardware</h2>
+      <p>
+        El núcleo <code>femtorv32_quark_un_irq.v</code> extiende FemtoRV32 Quark con soporte completo de una línea de interrupción externa (<code>interrupt_request</code>) y registros de control y estado (CSRs):
+      </p>
+      <ul>
+        <li><strong><code>mtvec</code> (<code>0x305</code>):</strong> almacena la dirección de inicio de la rutina de atención a interrupción (<code>isr</code>).</li>
+        <li><strong><code>mstatus</code> (<code>0x300</code>, bit 3 <code>MIE</code>):</strong> habilitación global de interrupciones (se activa con <code>csrsi mstatus, 8</code>).</li>
+        <li><strong><code>mepc</code> (<code>0x341</code>):</strong> guarda automáticamente <code>PC_new</code> (la siguiente instrucción que debía ejecutarse) al aceptar una interrupción.</li>
+        <li><strong><code>mcause</code>:</strong> indica si hay una interrupción en curso; enmascara interrupciones anidadas hasta ejecutar <code>mret</code>.</li>
+        <li><strong><code>interrupt_request_sticky</code>:</strong> flip-flop síncrono (1 bit, no latch combinacional) que captura pulsos cortos de 1 ciclo en <code>interrupt_request</code> mientras el CPU está esperando una transferencia SPI, y se limpia únicamente cuando <code>interrupt_accepted</code> se activa en el estado <code>EXECUTE</code>.</li>
+      </ul>
+      <pre><code>// Flip-flop síncrono sticky en femtorv32_quark_un_irq.v
+always @(posedge clk) begin
+   if (!reset) interrupt_request_sticky &lt;= 1'b0;
+   else        interrupt_request_sticky &lt;= interrupt_request |
+                  (interrupt_request_sticky &amp; ~interrupt_accepted);
+end</code></pre>
     </section>
 
     <section id="spi">
-      <h2>2. Controlador SPI Unificado (<code>Unified_SPI_Controller.v</code>)</h2>
+      <h2>Bus SPI compartido (<code>Unified_SPI_Controller.v</code>)</h2>
       <p>
-        Para ajustarse a la restricción de pines de Tiny Tapeout, la SPI Flash (programa) y la SPI RAM / FRAM (datos) comparten un único bus de <strong>5 pines</strong> (<code>SCK</code>, <code>MOSI</code>, <code>MISO</code>, <code>CS_FLASH_N</code> y <code>CS_RAM_N</code>). El controlador está desacoplado del mapa de direcciones mediante banderas <code>cs_flash</code> / <code>cs_ram</code> e incluye el parámetro <code>RAM_ADDR_16BIT</code> para soportar tanto la <strong>FRAM física <code>FM25V02A-G</code> (16 bits)</strong> como el modelo de simulación <code>spiram.v</code> (24 bits).
+        En lugar de utilizar dos controladores SPI independientes (que duplicarían pines y lógica de desplazamiento), <code>Unified_SPI_Controller.v</code> arbitra un único bus SPI Modo 0 de <strong>5 pines</strong> para ambos dispositivos:
       </p>
+      <ul>
+        <li><strong>Desacoplamiento del mapa de memoria:</strong> recibe las señales <code>cs_flash</code> y <code>cs_ram</code> desde el decodificador de <code>femto.v</code>, evitando direcciones quemadas dentro del controlador.</li>
+        <li><strong>Operaciones soportadas:</strong> lectura Flash (<code>0x03</code> + 24 bits), lectura RAM/FRAM (<code>0x03</code>) y escritura RAM/FRAM con secuencia completa <code>WREN (0x06)</code> → <code>/CS=1</code> → <code>WRITE (0x02)</code> + dirección + dato (respetando <code>mem_wmask</code> para <code>sb</code>/<code>sh</code>/<code>sw</code>).</li>
+        <li><strong>Compatibilidad física con <code>FM25V02A-G</code>:</strong> mediante el parámetro <code>RAM_ADDR_16BIT</code>, envía <strong>16 bits de dirección</strong> (2 bytes, requeridos por la FRAM Infineon de 32 KB) o <strong>24 bits</strong> (3 bytes, para el modelo de simulación <code>spiram.v</code>).</li>
+      </ul>
 
       <div class="figure">
         <img src="assets/rtl_unified_spi_controller.png" alt="Esquemático RTL Unified_SPI_Controller" />
-        <div class="figcaption">Esquemático RTL de <code>Unified_SPI_Controller.v</code> (FSM de lectura/escritura SPI compartida).</div>
-      </div>
-
-      <div class="figure">
-        <img class="dark-bg" src="assets/sim_unified_spi_controller.png" alt="Simulación Unified_SPI_Controller" />
-        <div class="figcaption">Simulación unitaria (<code>tb_Unified_SPI_Controller.v</code>): escritura y lectura verificada de <code>0xDEADBEEF</code> en SPI RAM compartiendo el bus con la Flash.</div>
+        <div class="figcaption">Esquemático RTL de <code>Unified_SPI_Controller.v</code> (FSM compartida Flash + FRAM/RAM).</div>
       </div>
     </section>
 
-    <section id="simulaciones">
-      <h2>3. Verificación con <code>calculator.S</code> y Pila OpenRAM 32×32</h2>
+    <!-- VERIFICACIÓN -->
+    <section id="pruebas-cocotb">
+      <h2>Verificación automática con cocotb</h2>
       <p>
-        Se ejecutó el firmware real en ensamblador RISC-V (<code>calculator.S</code> + <code>putstring</code> + <code>putchar</code> + <code>getchar</code> + <code>mult</code> + <code>bin_to_bcd</code>) usando la OpenRAM <code>32×32</code> en <code>0x0001_0030</code> como pila del sistema, verificando tanto en <strong>Icarus Verilog + GTKWave</strong> (<code>make sim-calc</code>) como en <strong>cocotb</strong> (<code>make cocotb-calc</code>):
+        Se construyeron <strong>3 suites completas en cocotb (Python 3.12 + Icarus Verilog)</strong> sobre el wrapper <code>tt_um_femto_cocotb.v</code>, con modelos comportamentales de SPI Flash (<code>0x03</code>), SPI RAM/FRAM (<code>0x06</code>/<code>0x02</code>/<code>0x03</code>), decodificador/transmisor UART 8N1 (208 ciclos/bit) y aserciones automáticas ciclo a ciclo.
+      </p>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">1. OpenRAM 1RW como Banco de Registros</span>
+            <span class="pill-pass">PASS</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem; margin-bottom:0.5rem;">
+            <code>make cocotb-openram</code> · <a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/tinytapeout/test_openram_regfile.py" target="_blank"><code>test_openram_regfile.py</code></a>
+          </p>
+          <p style="font-size:0.88rem;">
+            Ejecuta <code>test_openram_regfile_1rw</code> sobre <code>femtorv32_quark_un_irq_openram_rf.v</code> + <code>sky130_sram_1rw_32x32.v</code>. Comprueba lectura secuencial de <code>rs1</code>/<code>rs2</code> en 2 ciclos, monitor continuo que garantiza que <strong>nunca se escriba en <code>x0</code> (addr 0)</strong>, escritura/lectura en SPI RAM y transmisión correcta por UART.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">2. Pila OpenRAM + Variables SPI RAM</span>
+            <span class="pill-pass">PASS</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem; margin-bottom:0.5rem;">
+            <code>make cocotb-tareas</code> · <a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/tinytapeout/test_tareas_2_3_4.py" target="_blank"><code>test_tareas_2_3_4.py</code></a>
+          </p>
+          <p style="font-size:0.88rem;">
+            Ejecuta <code>test_openram_stack_and_spiram_vars</code> validando el mapa de memoria del SoC: <strong>OpenRAM 32×32</strong> (<code>0x0001</code>) guardando y restaurando <code>ra</code> en llamados a función, <strong>SPI RAM</strong> (<code>0x0041</code>) almacenando variables compartiendo bus con la Flash, y confirmación por UART.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">3. Firmware Real <code>calculator.S</code></span>
+            <span class="pill-pass">PASS</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem; margin-bottom:0.5rem;">
+            <code>make cocotb-calc</code> · <a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/tinytapeout/test_calculator.py" target="_blank"><code>test_calculator.py</code></a>
+          </p>
+          <p style="font-size:0.88rem;">
+            Ejecuta <code>test_calculator_with_openram_stack</code> cargando <code>calculator.bin</code>. Verifica el banner <code>"Hello World\n"</code>, inyecta <code>'3'</code>, <code>'*'</code>, <code>'4'</code> por <code>uart_rx</code> con eco real, y valida el resultado BCD <code>"0012\n\r"</code> con <code>sp = 0x00010008</code> sobre la OpenRAM.
+          </p>
+        </div>
+      </div>
+
+      <pre><code># Resumen real obtenido con make cocotb-calc:
+[CALCULATOR SALIDA COMPLETA] 'Hello World\n3*40012\n\r'
+[OPENRAM STACK] sp=0x00010008
+*** EXITO TOTAL: calculator.S REAL funciono al 100% con OpenRAM como pila (3 * 4 = 0012)! ***
+TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
+    </section>
+
+    <section id="pruebas-verilog">
+      <h2>Verificación sin cocotb (Icarus Verilog + GTKWave)</h2>
+      <p>
+        Además de cocotb, todas las funcionalidades críticas se validaron mediante <strong>testbenches clásicos en Verilog puro</strong> (<code>iverilog</code> + <code>vvp</code> + <code>GTKWave</code>), permitiendo inspeccionar directamente las ondas de <code>PC</code>, <code>registerFile[]</code>, <code>stack_sram</code>, el bus SPI y la UART.
+      </p>
+
+      <h3>A. Prueba unitaria de <code>Unified_SPI_Controller</code> (<code>make sim-unit</code>)</h3>
+      <p>
+        El testbench <a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/tinytapeout/tb_Unified_SPI_Controller.v" target="_blank"><code>tb_Unified_SPI_Controller.v</code></a> verifica de forma aislada la lectura de una instrucción desde <code>spiflash.v</code> (<code>0x00000013</code>) seguida de escritura y relectura de <code>0xDEADBEEF</code> en <code>spiram.v</code> sobre el bus SPI compartido. Adicionalmente se verificó el modo de <strong>16 bits (<code>RAM_ADDR_16BIT=1</code>)</strong> con un modelo exacto de la FRAM <code>FM25V02A-G</code> escribiendo y leyendo <code>0xCAFEBABE</code>.
+      </p>
+      <div class="figure">
+        <img class="dark-bg" src="assets/sim_unified_spi_controller.png" alt="Simulación Unified_SPI_Controller en GTKWave" />
+        <div class="figcaption"><code>tb_Unified_SPI_Controller.vcd</code>: alternancia limpia de <code>cs_flash</code> / <code>cs_ram</code> y transferencia de <code>0xDEADBEEF</code> en <code>0x00010010</code>.</div>
+      </div>
+
+      <h3>B. Prueba de sistema con <code>calculator.S</code> y OpenRAM 32×32 (<code>make sim-calc</code>)</h3>
+      <p>
+        Ejecuta <a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/tinytapeout/tt_um_femto_TB.v" target="_blank"><code>tt_um_femto_TB.v</code></a> cargando <code>calculator_flash.hex</code> en <code>spiflash.v</code>. El testbench envía dos multiplicaciones completas por <code>RXD</code> (<code>8*9</code> y <code>8*7</code>) mientras la consola reporta los <strong>371 accesos reales (<code>Writing</code> / <code>Reading</code>)</strong> en la OpenRAM <code>stack_sram</code>:
       </p>
       <ul>
-        <li><strong>371 accesos reales</strong> (<code>push</code>/<code>pop</code>) en <code>stack_sram</code> (pico máximo de 10 palabras = 40 bytes en <code>bin_to_bcd → putchar</code>).</li>
-        <li><strong>Salida UART exacta:</strong> <code>Hello World</code> → <code>8*9 = 0072</code> → <code>Hello World</code> → <code>8*7 = 0056</code> (y <code>3*4 = 0012</code> en cocotb).</li>
+        <li><code>putstring</code> (<code>sp - 4</code>) → <code>putchar</code> (<code>sp - 12</code>): 4 palabras en pila para imprimir <code>"Hello World\n"</code>.</li>
+        <li><code>mult(8, 9)</code> y <code>mult(8, 7)</code> (<code>sp - 12</code>): guardan y restauran <code>a3</code>, <code>a4</code> y <code>ra</code>.</li>
+        <li><code>bin_to_bcd</code> (<code>sp - 28</code>) → <code>putchar</code> (<code>sp - 12</code>): pico máximo de <strong>10 palabras (40 bytes, <code>addr 2..11</code>)</strong>, imprimiendo <strong><code>0072</code></strong> y <strong><code>0056</code></strong> y retornando limpio a <code>loopM</code>.</li>
       </ul>
 
       <div class="grid-2">
         <div class="figure">
           <img class="dark-bg" src="assets/sim_uart_openram_32x32.png" alt="Simulación UART y OpenRAM 32x32" />
-          <div class="figcaption"><code>tt_um_femto_TB.vcd</code>: salida ASCII <code>Hello World</code> en <code>d_in_uart</code> junto con <code>csb0</code>, <code>web0</code> y <code>addr0</code> de la OpenRAM 32×32.</div>
+          <div class="figcaption"><code>tt_um_femto_TB.vcd</code>: salida ASCII <code>Hello World</code> en <code>d_in_uart[7:0]</code> con pulsos <code>csb0</code>/<code>web0</code> sobre <code>sky130_sram_1rw_32x32</code>.</div>
         </div>
         <div class="figure">
           <img class="dark-bg" src="assets/sim_calculator_stack_32x32.png" alt="Simulación calculator.S" />
-          <div class="figcaption">Ejecución de <code>calculator.S</code> mostrando <code>PC</code>, accesos a <code>stack_sram</code> y transmisión UART.</div>
+          <div class="figcaption">Detalle en GTKWave de <code>calculator.S</code>: <code>PC</code>, accesos en <code>stack_sram</code> y transmisión de <code>'H'</code> por UART.</div>
         </div>
       </div>
 
-      <pre><code>cd tinytapeout
-make sim-calc     # Simulación clásica (iverilog + vvp + GTKWave) con OpenRAM 32x32
-make cocotb-calc  # Verificación automática en cocotb (3 * 4 = 0012)</code></pre>
-    </section>
-
-    <section id="interrupciones">
-      <h2>4. Verificación de Interrupciones por Hardware (IRQ)</h2>
+      <h3>C. Prueba de interrupciones — 64 de 64 pulsos (<code>make sim-irq</code>)</h3>
       <p>
-        El núcleo <code>femtorv32_quark_un_irq.v</code> incorpora una línea dedicada <code>interrupt_request</code> (<code>ui_in[3]</code>), flip-flop síncrono <code>interrupt_request_sticky</code> (retiene pulsos cortos mientras el CPU espera SPI), CSRs (<code>mtvec</code>, <code>mstatus</code>, <code>mepc</code>, <code>mcause</code>) e instrucción <code>mret</code>.
+        Usando el mismo testbench <code>tt_um_femto_TB.v</code> con <code>irq_demo_flash.hex</code> (compilado desde <code>uart_full_demo.S + putchar.S</code>), se inyectan <strong>64 pulsos</strong> en <code>interrupt_request</code> (<code>ui_in[3]</code>) espaciados cada 1,000 ciclos tras la inicialización de <code>mtvec</code> y <code>mstatus</code>.
       </p>
-
       <div class="callout green">
-        <strong>Resultado (<code>make sim-irq</code>):</strong> <strong>64 de 64 pulsos</strong> atendidos y contados en <code>s2</code> (<code>registerFile[18]</code>: <code>0 → 64</code>) sin corromper la pila OpenRAM ni la salida UART (<code>Hello World</code>, <code>Op</code>, <code>R=</code>).
+        <strong>Verificación exacta:</strong> las <strong>64 interrupciones</strong> fueron aceptadas (<code>interrupt_accepted = 64</code>), la rutina <code>isr</code> (<code>0x4C</code>) incrementó <code>s2</code> (<code>registerFile[18]</code>) de <strong><code>0 → 64</code></strong>, y <code>mret</code> (<code>0x50</code>) restauró el <code>PC</code> exacto desde <code>mepc</code> sin corromper un solo carácter de <code>Hello World</code>, <code>Op</code>, <code>R=</code>.
       </div>
-
       <div class="figure">
-        <img class="dark-bg" src="assets/sim_interrupciones_irq.png" alt="Simulación de interrupciones IRQ" />
-        <div class="figcaption">Detalle en GTKWave de una interrupción: pulso en <code>interrupt_request</code> → <code>interrupt_request_sticky = 1</code> → <code>interrupt_accepted = 1</code> → <code>mcause = 1</code>, <code>PC</code> salta de <code>0x0000C0</code> a <code>0x00004C</code> (<code>isr</code>) y <code>mepc</code> guarda <code>0x0000C4</code> para retornar con <code>mret</code>.</div>
+        <img class="dark-bg" src="assets/sim_interrupciones_irq.png" alt="Simulación interrupciones IRQ en GTKWave" />
+        <div class="figcaption">Zoom en GTKWave de una interrupción individual: pulso en <code>interrupt_request</code> → <code>interrupt_request_sticky = 1</code> → <code>interrupt_accepted = 1</code> → <code>mcause = 1</code>, <code>PC</code> salta de <code>0x0000C0</code> a <code>0x00004C</code> (<code>isr</code>) y <code>mepc</code> guarda <code>0x0000C4</code> para el retorno con <code>mret</code>.</div>
       </div>
-
-      <pre><code>cd tinytapeout
-make sim-irq      # Simulación de 64 pulsos de interrupción en uart_full_demo.S</code></pre>
     </section>
 
+    <section id="limitaciones">
+      <h2>Decisiones de diseño y limitaciones conocidas</h2>
+      <ul>
+        <li><strong>¿Por qué elegir mini-pila <code>32×32</code> en lugar de <code>16×32</code>?</strong> Aunque <code>calculator.S</code> cabe en <code>16×32</code> (usa un pico de 10 palabras = 40 bytes), al compilar ambas macros en OpenRAM se comprobó que <code>16×32</code> ocupa <code>43,663 µm²</code> frente a <code>45,859 µm²</code> de <code>32×32</code> (apenas <strong>4.8% de ahorro</strong>), ya que en SRAMs pequeñas la periferia domina el área. Por ello se seleccionó <code>32×32</code> como tamaño definitivo por ofrecer el doble de capacidad de pila prácticamente al mismo costo de silicio.</li>
+        <li><strong>Latencia de interrupciones desde SPI Flash:</strong> al ejecutar el código desde SPI Flash (<code>CLK_DIV=2</code>), cada instrucción requiere ~260 ciclos de reloj, por lo que una ISR mínima (<code>addi</code> + <code>mret</code>) tarda ~520 ciclos (~20 µs a 27 MHz). Pulsos externos más rápidos que ese periodo quedan absorbidos por <code>mcause</code> + <code>interrupt_request_sticky</code> sin corromper el estado; en hardware real (pulsadores o periféricos lentos en FPGA) se atiende el 100%.</li>
+        <li><strong>Ancho de dirección en SPI RAM vs FRAM física:</strong> el modelo de simulación <code>spiram.v</code> usa direcciones de 24 bits (<code>RAM_ADDR_16BIT=0</code>), mientras que la FRAM física <code>FM25V02A-G</code> de 32 KB requiere 16 bits (<code>RAM_ADDR_16BIT=1</code>). Al sintetizar para hardware real debe fijarse <code>RAM_ADDR_16BIT=1</code> en <code>femto.v</code>.</li>
+      </ul>
+    </section>
+
+    <!-- HARDWARE Y ENTREGABLES -->
     <section id="pcb">
-      <h2>5. PCB de Pruebas KiCad 10 — FRAM <code>FM25V02A-G</code> + Flash <code>W25Q32</code></h2>
+      <h2>PCB de pruebas KiCad 10 — FRAM <code>FM25V02A-G</code> + Flash <code>W25Q32</code></h2>
       <p>
-        Se diseñó una PCB de <strong>2 capas (74 × 52 mm)</strong> lista para fabricación (<strong>0 violaciones DRC, 0 pines sin conectar</strong>) con separación exacta de <strong>45.72 mm</strong> entre los conectores PMOD <code>J1</code> (<code>UI_IN</code>) y <code>J2</code> (<code>UO_OUT</code>) para acoplar directamente sobre la <strong>Tiny Tapeout Demo Board</strong>. Incluye pull-ups de <code>10 kΩ</code>, capacitores de desacople, LED indicador, header UART (<code>J3</code>) y puntos de prueba SPI (<code>J4</code>).
+        Para validar el bus SPI compartido en hardware real con la FRAM soldada <strong>Infineon <code>FM25V02A-G</code></strong> (SOIC-8 150 mil, 32 KB, 3.3 V) y la Flash <strong><code>W25Q32</code></strong>, se diseñó una PCB de <strong>2 capas (74 × 52 mm)</strong> en <strong>KiCad 10</strong> verificada con <strong>0 errores DRC y 0 pines sin conectar</strong>.
       </p>
+      <ul>
+        <li><strong>Compatibilidad mecánica exacta:</strong> headers PMOD horizontales 2×6 <code>J1</code> (<code>UI_IN</code>) y <code>J2</code> (<code>UO_OUT</code>) separados exactamente <strong>45.72 mm</strong> centro a centro para encajar en <code>J14</code> y <code>J16</code> de la Tiny Tapeout Demo Board.</li>
+        <li><strong>Componentes incluidos:</strong> <code>U1</code> (<code>FM25V02A-G</code>), <code>U2</code> (<code>W25Q32</code>), pull-ups <code>R1..R6</code> (10 kΩ) en <code>/CS</code>, <code>/WP</code> y <code>/HOLD</code>, desacople <code>C2</code>/<code>C3</code> (100 nF) + <code>C1</code> (10 µF), LED indicador <code>D1</code> + <code>R7</code> (470 Ω), header UART <code>J3</code> (<code>TX/RX/GND</code>) y tira de puntos de prueba <code>J4</code> (<code>SCK, MOSI, MISO, CSF, CSR, BSY, GND</code>).</li>
+      </ul>
 
       <div class="grid-2">
         <div class="figure">
-          <img class="dark-bg" src="assets/pcb_fram_3d_top.png" alt="PCB 3D vista superior" />
-          <div class="figcaption">Vista 3D Superior (<code>F.Cu</code>): PMOD <code>J1</code>/<code>J2</code>, FRAM <code>U1</code> (FM25V02A-G), Flash <code>U2</code> (W25Q32), UART <code>J3</code> y Test Points <code>J4</code>.</div>
+          <img class="dark-bg" src="assets/pcb_fram_3d_top.png" alt="Render 3D superior de la PCB" />
+          <div class="figcaption">Vista 3D Superior (<code>F.Cu</code>): PMOD <code>J1</code>/<code>J2</code>, FRAM <code>U1</code>, Flash <code>U2</code>, UART <code>J3</code> y puntos de prueba <code>J4</code>.</div>
         </div>
         <div class="figure">
-          <img class="dark-bg" src="assets/pcb_fram_3d_bottom.png" alt="PCB 3D vista inferior" />
-          <div class="figcaption">Vista 3D Inferior (<code>B.Cu</code>): bus horizontal SPI/UART, riel <code>+3V3</code> y plano sólido de <code>GND</code>.</div>
+          <img class="dark-bg" src="assets/pcb_fram_3d_bottom.png" alt="Render 3D inferior de la PCB" />
+          <div class="figcaption">Vista 3D Inferior (<code>B.Cu</code>): bus horizontal SPI/UART, barra <code>+3V3</code> y plano sólido de <code>GND</code>.</div>
         </div>
       </div>
     </section>
 
     <section id="rtl">
-      <h2>6. Archivos RTL y Descargas Directas</h2>
+      <h2>Archivos RTL y descargas</h2>
       <div class="btn-row">
         <a class="btn primary" href="assets/Documentacion_Paso1_OpenRAM.pdf" target="_blank">📄 PDF Paso 1 — OpenRAM</a>
         <a class="btn primary" href="assets/Documentacion_Tareas_2_3_4.pdf" target="_blank">📄 PDF Tareas 2, 3 y 4</a>
@@ -572,34 +873,38 @@ make sim-irq      # Simulación de 64 pulsos de interrupción en uart_full_demo.
         <table>
           <thead>
             <tr>
-              <th>Archivo</th>
+              <th>Ruta en el repositorio</th>
               <th>Descripción</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femto.v" target="_blank" style="color:var(--accent)"><code>femto_UN/src/femto.v</code></a></td>
-              <td>Top SoC <code>tt_um_femto</code> + decodificador de memoria + OpenRAM <code>32×32</code></td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femto.v" target="_blank"><code>femto_UN/src/femto.v</code></a></td>
+              <td>Top SoC <code>tt_um_femto</code> / <code>femto</code>, decodificador de direcciones y pila OpenRAM <code>32×32</code>.</td>
             </tr>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/Unified_SPI_Controller.v" target="_blank" style="color:var(--accent)"><code>femto_UN/src/Unified_SPI_Controller.v</code></a></td>
-              <td>Controlador SPI compartido Flash + FRAM/RAM (16-bit / 24-bit)</td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/Unified_SPI_Controller.v" target="_blank"><code>femto_UN/src/Unified_SPI_Controller.v</code></a></td>
+              <td>Controlador SPI unificado (5 pines compartidos, <code>RAM_ADDR_16BIT</code> configurable).</td>
             </tr>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femtorv32_quark_un_irq.v" target="_blank" style="color:var(--accent)"><code>femto_UN/src/femtorv32_quark_un_irq.v</code></a></td>
-              <td>Procesador RISC-V RV32I con CSRs e interrupciones (<code>mret</code>)</td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femtorv32_quark_un_irq.v" target="_blank"><code>femto_UN/src/femtorv32_quark_un_irq.v</code></a></td>
+              <td>CPU FemtoRV32 Quark con CSRs, <code>interrupt_request_sticky</code> y <code>mret</code>.</td>
             </tr>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femtorv32_quark_un_irq_openram_rf.v" target="_blank" style="color:var(--accent)"><code>femto_UN/src/femtorv32_quark_un_irq_openram_rf.v</code></a></td>
-              <td>Variante del CPU con banco de registros sobre OpenRAM 1RW</td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/femtorv32_quark_un_irq_openram_rf.v" target="_blank"><code>femto_UN/src/femtorv32_quark_un_irq_openram_rf.v</code></a></td>
+              <td>Variante del CPU con banco de registros sobre OpenRAM <code>1RW</code> (lectura en 2 ciclos).</td>
             </tr>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/sky130_sram_1rw_32x32.v" target="_blank" style="color:var(--accent)"><code>femto_UN/src/sky130_sram_1rw_32x32.v</code></a></td>
-              <td>Modelo Verilog de la macro OpenRAM Sky130 32×32 (1RW)</td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/blob/main/femto_UN/src/sky130_sram_1rw_32x32.v" target="_blank"><code>femto_UN/src/sky130_sram_1rw_32x32.v</code></a></td>
+              <td>Modelo Verilog de la macro OpenRAM Sky130 <code>32×32</code> (vistas físicas en <code>femto_UN/macros/</code>).</td>
             </tr>
             <tr>
-              <td><a href="https://github.com/jvillanuevag/VLSI/tree/main/pcb_fram_femto" target="_blank" style="color:var(--accent)"><code>pcb_fram_femto/</code></a></td>
-              <td>Proyecto KiCad 10, script reproducible <code>build_pcb.py</code> y Gerbers</td>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/tree/main/tinytapeout" target="_blank"><code>tinytapeout/</code></a></td>
+              <td><code>Makefile</code>, testbenches cocotb y Verilog, firmwares <code>.hex</code> y PDFs.</td>
+            </tr>
+            <tr>
+              <td><a class="link" href="https://github.com/jvillanuevag/VLSI/tree/main/pcb_fram_femto" target="_blank"><code>pcb_fram_femto/</code></a></td>
+              <td>Proyecto KiCad 10, script reproducible <code>build_pcb.py</code> y Gerbers de fabricación.</td>
             </tr>
           </tbody>
         </table>
@@ -612,16 +917,14 @@ make sim-irq      # Simulación de 64 pulsos de interrupción en uart_full_demo.
   </div>
 
   <script>
-    // Theme toggle
     const toggle = document.getElementById('themeToggle');
     toggle.addEventListener('click', () => {
       const root = document.documentElement;
       const isDark = root.getAttribute('data-theme') === 'dark';
       root.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      toggle.textContent = isDark ? '🌙' : '☀️';
+      toggle.textContent = isDark ? '🌙 Tema' : '☀️ Tema';
     });
 
-    // Lightbox zoom for any diagram or waveform
     const lb = document.getElementById('lightbox');
     const lbImg = document.getElementById('lightboxImg');
     document.querySelectorAll('.figure img').forEach(img => {
@@ -633,13 +936,12 @@ make sim-irq      # Simulación de 64 pulsos de interrupción en uart_full_demo.
     lb.addEventListener('click', () => lb.classList.remove('open'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 
-    // Active sidebar link on scroll
     const links = [...document.querySelectorAll('.nav a')];
     const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
     window.addEventListener('scroll', () => {
       let current = sections[0];
       for (const s of sections) {
-        if (s.getBoundingClientRect().top <= 120) current = s;
+        if (s.getBoundingClientRect().top <= 130) current = s;
       }
       links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
     });
