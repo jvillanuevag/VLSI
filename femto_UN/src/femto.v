@@ -87,6 +87,8 @@ module femto (
    ) spi_ctrl (
       .clk            (clk),
       .resetn         (resetn),
+      .cs_flash       (cs[0]),        // 0x0000: Flash SPI (programa)
+      .cs_ram         (cs[4]),        // 0x0041: SPI RAM (variables)
       .mem_addr       (mem_address),
       .mem_wdata      (mem_wdata),
       .mem_wmask      (mem_wmask),
@@ -100,8 +102,23 @@ module femto (
       .spi_miso       (spi_miso)
    );
 
+   // ============== OpenRAM 32x32 como PILA (Stack en 0x0001_0000) =======
+   wire [32:0] stack_dout_raw;
+   wire [31:0] stack_dout = stack_dout_raw[31:0];
+   wire        stack_csb0 = ~(cs[6] & (mem_rstrb | wr));
+
+   sky130_sram_1rw_32x32 stack_sram (
+      .clk0       (clk),
+      .csb0       (stack_csb0),
+      .web0       (~wr),
+      .spare_wen0 (1'b0),
+      .addr0      ({1'b0, mem_address[6:2]}),
+      .din0       ({1'b0, mem_wdata}),
+      .dout0      (stack_dout_raw)
+   );
+
    assign mem_busy_debug = spi_mem_busy;
-   assign debug_out      = cs[6]; // 1 cuando se accede al rango de la RAM
+   assign debug_out      = cs[4]; // 1 cuando se accede a SPI RAM (variables en 0x0041)
 
    wire [31:0] uart_dout;
    wire wr = |mem_wmask;
@@ -126,9 +143,10 @@ module femto (
    reg [6:0] cs;
    always @* begin
       case (mem_address[31:16])
-         16'h0000: cs = 7'b0000001; // Flash SPI
-         16'h0001: cs = 7'b1000000; // RAM SPI
+         16'h0000: cs = 7'b0000001; // Flash SPI (programa)
          16'h0040: cs = 7'b0100000; // UART
+         16'h0041: cs = 7'b0010000; // SPI RAM (variables)
+         16'h0001: cs = 7'b1000000; // OpenRAM (pila / stack)
          default:  cs = 7'b0000001;
       endcase
    end
@@ -136,8 +154,10 @@ module femto (
    // ============== MUX de lectura ====================================== 
    always @* begin
       case (cs)
-         7'b0100000: mem_rdata = uart_dout;
-         default:    mem_rdata = spi_rdata;
+         7'b1000000: mem_rdata = stack_dout; // 0x0001: OpenRAM (pila)
+         7'b0100000: mem_rdata = uart_dout;  // 0x0040: UART
+         7'b0010000: mem_rdata = spi_rdata;  // 0x0041: SPI RAM (variables)
+         default:    mem_rdata = spi_rdata;  // 0x0000: Flash SPI (programa)
       endcase
    end
 

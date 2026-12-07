@@ -1,0 +1,22 @@
+# Simulación y compilación temporal
+*.vcd
+*.vpp
+a.out
+*.o
+*.elf
+*.lst
+*.map
+__pycache__/
+build/
+obj_dir/
+
+# Binarios grandes regenerables
+firmware_full.bin
+firmware_shifted.bin
+firmware_shifted.hex
+
+# Archivos temporales de KiCad
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
+fp-info-cache

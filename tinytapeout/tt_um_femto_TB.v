@@ -109,6 +109,7 @@ always #(tck/2) CLK <= ~CLK;
     $dumpvars(1, flash0);
 `ifdef SIM
     for(idx = 0; idx < 32; idx = idx +1)  $dumpvars(0, tt_um_femto_TB.uut.femto0.CPU.registerFile[idx]);
+    for(idx = 0; idx < 32; idx = idx +1)  $dumpvars(0, tt_um_femto_TB.uut.femto0.stack_sram.mem[idx]);
     for(idx = 0; idx < 64; idx = idx +1)  $dumpvars(0, tt_um_femto_TB.flashram0.mem[idx]);
 `endif
 
@@ -118,12 +119,14 @@ always #(tck/2) CLK <= ~CLK;
   #160 RESET = 1;
 
 
-    for (idx=0; idx<20; idx=idx+1) begin
+    // Esperar a que el CPU ejecute csrw mtvec / csrsi mstatus, 8 (~2500 ciclos)
+    repeat (3000) @(posedge CLK);
+    for (idx=0; idx<64; idx=idx+1) begin
       @(posedge CLK);
       interrupt_request = 1;
       @(posedge CLK);
       interrupt_request = 0;
-      repeat (400)  @(posedge CLK);
+      repeat (1000) @(posedge CLK);
     end 
     #(tck*100000)
     UART_WRITE_BYTE(8'h38);
@@ -133,7 +136,7 @@ always #(tck/2) CLK <= ~CLK;
     #(tck*8000)   
 
     UART_WRITE_BYTE(8'h39);
-    #(tck*120000)
+    #(tck*550000)
 
     UART_WRITE_BYTE(8'h38);
     #(tck*8000)
@@ -142,10 +145,7 @@ always #(tck/2) CLK <= ~CLK;
     #(tck*8000)   
 
     UART_WRITE_BYTE(8'h37);
-    #(tck*8000)
-
-//    @(posedge CLK);
-    #(tck*200000) $finish;
+    #(tck*450000) $finish;
  end
 
 endmodule

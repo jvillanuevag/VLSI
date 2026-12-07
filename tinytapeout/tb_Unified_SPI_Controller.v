@@ -28,12 +28,18 @@ module tb_Unified_SPI_Controller();
     assign spi_miso = (!spi_cs_flash_n) ? flash_miso :
                       (!spi_cs_ram_n)   ? ram_miso   : 1'b0;
 
+    // Banderas de selección de dispositivo (provenientes del decodificador del SoC)
+    wire cs_flash = (mem_addr[31:16] == 16'h0000);
+    wire cs_ram   = (mem_addr[31:16] == 16'h0001);
+
     // Instancia del controlador unificado
     Unified_SPI_Controller #(
         .CLK_DIV(2)
     ) dut (
         .clk            (clk),
         .resetn         (resetn),
+        .cs_flash       (cs_flash),
+        .cs_ram         (cs_ram),
         .mem_addr       (mem_addr),
         .mem_wdata      (mem_wdata),
         .mem_wmask      (mem_wmask),

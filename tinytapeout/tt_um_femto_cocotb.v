@@ -6,18 +6,18 @@ module tt_um_femto_cocotb (
     input  wire        uart_rx,
     output wire        uart_tx,
     input  wire        flash_miso,
-    output wire        flash_mosi,
-    output wire        flash_cs_n,
-    output wire        flash_clk,
     input  wire        ram_miso,
-    output wire        ram_mosi,
-    output wire        ram_cs_n,
-    output wire        ram_clk,
-    output wire [31:0] debug_x6,
+    output wire        spi_mosi,
+    output wire        spi_sck,
+    output wire        spi_cs_flash_n,
+    output wire        spi_cs_ram_n,
     output wire [23:0] debug_pc,
-    output wire [31:0] debug_flash_rdata,
-    output wire [31:0] debug_flash_raw,
-    output wire [29:0] debug_instr
+    output wire [29:0] debug_instr,
+    output wire [3:0]  debug_state,
+    output wire [31:0] debug_sp,
+    output wire [31:0] debug_x10,
+    output wire [31:0] debug_stack_w11,
+    output wire [31:0] debug_stack_w10
 );
 
 wire [7:0] ui_in;
@@ -25,19 +25,25 @@ wire [7:0] uo_out;
 wire [7:0] uio_out;
 wire [7:0] uio_oe;
 
-assign ui_in = {5'b00000, uart_rx, ram_miso, flash_miso};
-assign flash_mosi = uo_out[0];
-assign ram_mosi = uo_out[1];
-assign flash_cs_n = uo_out[2];
-assign ram_cs_n = uo_out[3];
-assign ram_clk = uo_out[4];
-assign flash_clk = uo_out[5];
-assign uart_tx = uo_out[7];
-assign debug_x6 = dut.femto0.CPU.registerFile[6];
-assign debug_pc = dut.femto0.CPU.PC;
-assign debug_flash_rdata = dut.femto0.RAM_rdata;
-assign debug_flash_raw = dut.femto0.mapped_spi_flash.rcv_data;
-assign debug_instr = dut.femto0.CPU.instr;
+// Bus MISO compartido multiplexado por Chip Select activo en bajo
+wire spi_miso = (!spi_cs_flash_n) ? flash_miso :
+                (!spi_cs_ram_n)   ? ram_miso   : 1'b0;
+
+assign ui_in          = {4'b0000, 1'b0, uart_rx, 1'b0, spi_miso};
+assign spi_mosi       = uo_out[0];
+assign spi_sck        = uo_out[1];
+assign spi_cs_flash_n = uo_out[2];
+assign spi_cs_ram_n   = uo_out[3];
+assign uart_tx        = uo_out[7];
+
+// Señales de depuración (CPU + OpenRAM Pila en 0x0001_0000)
+assign debug_pc        = dut.femto0.CPU.PC;
+assign debug_instr     = dut.femto0.CPU.instr;
+assign debug_state     = dut.femto0.CPU.state;
+assign debug_sp        = dut.femto0.CPU.registerFile[2];           // sp (x2)
+assign debug_x10       = dut.femto0.CPU.registerFile[10];          // a0 (x10)
+assign debug_stack_w11 = dut.femto0.stack_sram.mem[11][31:0];      // 0x0001_002C
+assign debug_stack_w10 = dut.femto0.stack_sram.mem[10][31:0];      // 0x0001_0028
 
 tt_um_femto dut (
     .ui_in(ui_in),

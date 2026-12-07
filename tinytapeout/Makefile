@@ -8,6 +8,7 @@ SKY_LIB_TECH=$(HOME)/.volare/sky130A/libs.tech/openlane/
 OBJS = ../femto_UN/src/femto.v
 //OBJS+= ../femto_UN/src/femtorv32_quark.v
 OBJS+= ../femto_UN/src/femtorv32_quark_un_irq.v
+OBJS+= ../femto_UN/src/sky130_sram_1rw_32x32.v
 OBJS+= ../femto_UN/src/perip_uart.v
 OBJS+= ../femto_UN/src/uart.v
 OBJS+= ../femto_UN/src/perip_mult.v
@@ -31,18 +32,30 @@ $(TARGET).fs:
 ${TARGET}.svf : ${TARGET}.bit
 
 sim: 
-	rm -f a.out *.vcd
+	rm -f a.out tt_um_femto_TB.vcd
 	iverilog -DBENCH -DSIM -DPASSTHROUGH_PLL -DBOARD_FREQ=27 -DCPU_FREQ=27 tt_um_femto_TB.v ${OBJS} ${SIM_OBJS}
 	vvp a.out
 	gtkwave tt_um_femto_TB.vcd
 
+sim-calc:
+	rm -f a.out tt_um_femto_TB.vcd
+	iverilog -DBENCH -DSIM -DPASSTHROUGH_PLL -DBOARD_FREQ=27 -DCPU_FREQ=27 tt_um_femto_TB.v ${OBJS} ${SIM_OBJS}
+	vvp a.out +firmware=calculator_flash.hex
+	gtkwave tt_um_femto_TB.vcd
+
+sim-irq:
+	rm -f a.out tt_um_femto_TB.vcd
+	iverilog -DBENCH -DSIM -DPASSTHROUGH_PLL -DBOARD_FREQ=27 -DCPU_FREQ=27 tt_um_femto_TB.v ${OBJS} ${SIM_OBJS}
+	vvp a.out +firmware=irq_demo_flash.hex
+	gtkwave tt_um_femto_TB.vcd
+
 sim-unit:
-	rm -f a.out *.vcd
+	rm -f a.out tb_Unified_SPI_Controller.vcd
 	iverilog tb_Unified_SPI_Controller.v ../femto_UN/src/Unified_SPI_Controller.v ${SIM_OBJS}
 	vvp a.out
 	gtkwave tb_Unified_SPI_Controller.vcd
 
-COCOTB_MAKEFILES := $(shell cocotb-config --makefiles)
+COCOTB_MAKEFILES := $(shell PATH="$(HOME)/.local/bin:$$PATH" cocotb-config --makefiles 2>/dev/null)
 COCOTB_SOURCES := $(abspath tt_um_femto_cocotb.v $(OBJS))
 
 cocotb:
@@ -55,6 +68,39 @@ cocotb:
 		COCOTB_TEST_MODULES=test_tt_um_femto \
 		COCOTB_RESULTS_FILE=build/cocotb/results.xml \
 		SIM_BUILD=build/cocotb
+
+cocotb-openram:
+	$(MAKE) -f $(COCOTB_MAKEFILES)/Makefile.sim \
+		SIM=icarus \
+		TOPLEVEL_LANG=verilog \
+		VERILOG_SOURCES="$(COCOTB_SOURCES)" \
+		COMPILE_ARGS="-DBENCH" \
+		TOPLEVEL=tt_um_femto_cocotb \
+		COCOTB_TEST_MODULES=test_openram_regfile \
+		COCOTB_RESULTS_FILE=build/cocotb_openram/results.xml \
+		SIM_BUILD=build/cocotb_openram
+
+cocotb-tareas:
+	$(MAKE) -f $(COCOTB_MAKEFILES)/Makefile.sim \
+		SIM=icarus \
+		TOPLEVEL_LANG=verilog \
+		VERILOG_SOURCES="$(COCOTB_SOURCES)" \
+		COMPILE_ARGS="-DBENCH" \
+		TOPLEVEL=tt_um_femto_cocotb \
+		COCOTB_TEST_MODULES=test_tareas_2_3_4 \
+		COCOTB_RESULTS_FILE=build/cocotb_tareas/results.xml \
+		SIM_BUILD=build/cocotb_tareas
+
+cocotb-calc:
+	$(MAKE) -f $(COCOTB_MAKEFILES)/Makefile.sim \
+		SIM=icarus \
+		TOPLEVEL_LANG=verilog \
+		VERILOG_SOURCES="$(COCOTB_SOURCES)" \
+		COMPILE_ARGS="-DBENCH" \
+		TOPLEVEL=tt_um_femto_cocotb \
+		COCOTB_TEST_MODULES=test_calculator \
+		COCOTB_RESULTS_FILE=build/cocotb_calc/results.xml \
+		SIM_BUILD=build/cocotb_calc
 
 #conda install -c conda-forge click
 # o sudo pip3 install Click
@@ -120,6 +166,11 @@ svg: $(OBJS)
 	netlistsvg ${TARGET}.json -o ${TARGET}.svg  #--skin default.svg
 	yosys -p "prep -top ${TARGET} -flatten; write_json ${TARGET}_flat.json" ${OBJS}
 	netlistsvg ${TARGET}_flat.json -o ${TARGET}_flat.svg  #--skin default.svg
+
+svg-spi:
+	yosys -p "read_verilog ../femto_UN/src/Unified_SPI_Controller.v; prep -top Unified_SPI_Controller; write_json unified_spi_controller_clean.json"
+	netlistsvg unified_spi_controller_clean.json -o unified_spi_controller_clean.svg
+
 #-DFUNCTIONAL 
 tt_um_femto:
 	iverilog -DUSE_POWER_PINS -DFUNCTIONAL -DUNIT_DELAY=#1  -o ${TINYTO_TOP}.vpp -s ${TINYTO_TOP}_TB ${TINYTO_TOP}_TB.v ${TINYTO_TOP}.v cores/sim_spi_flash/spiflash.v verilog_model/sky130_fd_sc_hd.v  cores/sim_spi_ram/spiram.v verilog_model/primitives.v

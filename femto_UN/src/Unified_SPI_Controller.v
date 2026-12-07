@@ -7,10 +7,15 @@
 `default_nettype none
 
 module Unified_SPI_Controller #(
-    parameter CLK_DIV = 2  // Base de tiempo para SCK: periodo SCK = 2 * CLK_DIV ciclos
+    parameter CLK_DIV        = 2, // Base de tiempo para SCK: periodo SCK = 2 * CLK_DIV ciclos
+    parameter RAM_ADDR_16BIT = 0  // 1 = FRAM FM25V02A-G (dir 16 bits / 2 bytes); 0 = FRAM 24 bits / 3 bytes
 )(
     input  wire        clk,
     input  wire        resetn,
+
+    // Banderas de selección de dispositivo (desde el decodificador de direcciones del SoC)
+    input  wire        cs_flash,  // Bandera: 1 = acceso a Flash SPI
+    input  wire        cs_ram,    // Bandera: 1 = acceso a RAM SPI
 
     // Interfaz con FemtoRV32
     input  wire [31:0] mem_addr,
@@ -28,14 +33,17 @@ module Unified_SPI_Controller #(
     input  wire        spi_miso
 );
 
-    // Decodificación de direcciones del SoC
-    // 0x0000_0000 - 0x0000_FFFF: Flash SPI (Instrucciones / rodata)
-    // 0x0001_0000 - 0x0001_FFFF: RAM SPI   (Datos)
-    wire is_flash = (mem_addr[31:16] == 16'h0000);
-    wire is_ram   = (mem_addr[31:16] == 16'h0001);
+    // Peticiones al bus gobernadas por las banderas de selección (Chip Selects)
+    wire rd = mem_rstrb & (cs_flash | cs_ram);
+    wire wr = (|mem_wmask) & cs_ram;
 
-    wire rd = mem_rstrb & (is_flash | is_ram);
-    wire wr = (|mem_wmask) & is_ram;
+    // Dirección SPI empaquetada en 24 bits según el dispositivo seleccionado:
+    // - Flash: siempre 24 bits {mem_addr[23:2], 2'b00}
+    // - RAM 16-bit (FM25V02A-G): 16 bits alineados a la izquierda {mem_addr[15:2], 2'b00, 8'h00}
+    // - RAM 24-bit: 24 bits {8'h00, mem_addr[15:2], 2'b00}
+    wire [23:0] ram_spi_addr = (RAM_ADDR_16BIT != 0) ? {mem_addr[15:2], 2'b00, 8'h00} :
+                                                       {8'h00, mem_addr[15:2], 2'b00};
+    wire [23:0] spi_addr     = cs_ram ? ram_spi_addr : {mem_addr[23:2], 2'b00};
 
     // FSM States
     localparam ST_IDLE       = 3'd0;
@@ -52,6 +60,10 @@ module Unified_SPI_Controller #(
     reg [23:0] addr_reg;
     reg [31:0] wdata_reg;
     reg        is_write_op;
+    reg        is_ram_op;
+
+    // Último bit de ST_CMD_ADDR: 23 (8b cmd + 16b addr) para FM25V02A-G, o 31 (8b cmd + 24b addr)
+    wire [5:0] cmd_addr_last_bit = ((RAM_ADDR_16BIT != 0) && is_ram_op) ? 6'd23 : 6'd31;
 
     // En Modo 0 (CPOL=0, CPHA=0), MOSI presenta siempre shift_out[31].
     // Al cargar shift_out, el bit está disponible antes del flanco de subida de SCK.
@@ -88,6 +100,7 @@ module Unified_SPI_Controller #(
             addr_reg       <= 24'd0;
             wdata_reg      <= 32'd0;
             is_write_op    <= 1'b0;
+            is_ram_op      <= 1'b0;
         end else begin
             case (state)
 
@@ -103,24 +116,22 @@ module Unified_SPI_Controller #(
                     if (wr) begin
                         // Escritura a RAM (requiere comando WREN 0x06 previo)
                         is_write_op  <= 1'b1;
-                        addr_reg     <= {8'h00, mem_addr[15:2], 2'b00};
+                        is_ram_op    <= 1'b1;
+                        addr_reg     <= spi_addr;
                         // Byte 0 (mem_wdata[7:0]) viaja primero en Little-Endian
                         wdata_reg    <= {mem_wdata[7:0], mem_wdata[15:8], mem_wdata[23:16], mem_wdata[31:24]};
                         spi_cs_ram_n <= 1'b0;
                         shift_out    <= 32'h06000000; // Comando 0x06 (WREN)
                         state        <= ST_WREN;
                     end else if (rd) begin
-                        is_write_op <= 1'b0;
-                        if (is_ram) begin
-                            addr_reg     <= {8'h00, mem_addr[15:2], 2'b00};
-                            spi_cs_ram_n <= 1'b0;
-                            shift_out    <= {8'h03, 8'h00, mem_addr[15:2], 2'b00};
-                        end else begin
-                            addr_reg       <= {mem_addr[23:2], 2'b00};
-                            spi_cs_flash_n <= 1'b0;
-                            shift_out      <= {8'h03, mem_addr[23:2], 2'b00};
-                        end
-                        state <= ST_CMD_ADDR;
+                        // Lectura (Flash o RAM según bandera activa)
+                        is_write_op    <= 1'b0;
+                        is_ram_op      <= cs_ram;
+                        addr_reg       <= spi_addr;
+                        spi_cs_ram_n   <= ~cs_ram;
+                        spi_cs_flash_n <= ~cs_flash;
+                        shift_out      <= {8'h03, spi_addr};
+                        state          <= ST_CMD_ADDR;
                     end
                 end
 
@@ -162,7 +173,7 @@ module Unified_SPI_Controller #(
                 end
 
                 // -------------------------------------------------------------
-                // CMD_ADDR: Envía los 32 bits de (Comando + Dirección)
+                // CMD_ADDR: Envía 24 bits (FM25V02A-G) o 32 bits (Flash / RAM 24b)
                 // -------------------------------------------------------------
                 ST_CMD_ADDR: begin
                     if (tick) begin
@@ -171,7 +182,7 @@ module Unified_SPI_Controller #(
                             // Flanco de subida de SCK: el esclavo muestrea MOSI
                         end else begin
                             // Flanco de bajada de SCK: desplazar o transicionar
-                            if (bit_cnt == 6'd31) begin
+                            if (bit_cnt == cmd_addr_last_bit) begin
                                 bit_cnt   <= 6'd0;
                                 state     <= ST_TRANSFER;
                                 shift_out <= is_write_op ? wdata_reg : 32'd0;
