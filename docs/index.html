@@ -710,13 +710,54 @@ end</code></pre>
     <section id="spi">
       <h2>Bus SPI compartido (<code>Unified_SPI_Controller.v</code>)</h2>
       <p>
-        En lugar de utilizar dos controladores SPI independientes (que duplicarían pines y lógica de desplazamiento), <code>Unified_SPI_Controller.v</code> arbitra un único bus SPI Modo 0 de <strong>5 pines</strong> para ambos dispositivos:
+        En la arquitectura original del proyecto existían <strong>dos controladores independientes</strong> (<code>MappedSPIFlash.v</code> y <code>MappedSPIRAM.v</code>), lo cual duplicaba registros de desplazamiento y exigía <strong>8 pines físicos</strong> (4 por cada memoria). Bajo el presupuesto estricto de <strong>Tiny Tapeout</strong> (solo 8 salidas <code>uo_out</code> y 8 entradas <code>ui_in</code>), eso agotaba casi todos los pines de I/O.
       </p>
-      <ul>
-        <li><strong>Desacoplamiento del mapa de memoria:</strong> recibe las señales <code>cs_flash</code> y <code>cs_ram</code> desde el decodificador de <code>femto.v</code>, evitando direcciones quemadas dentro del controlador.</li>
-        <li><strong>Operaciones soportadas:</strong> lectura Flash (<code>0x03</code> + 24 bits), lectura RAM/FRAM (<code>0x03</code>) y escritura RAM/FRAM con secuencia completa <code>WREN (0x06)</code> → <code>/CS=1</code> → <code>WRITE (0x02)</code> + dirección + dato (respetando <code>mem_wmask</code> para <code>sb</code>/<code>sh</code>/<code>sw</code>).</li>
-        <li><strong>Compatibilidad física con <code>FM25V02A-G</code>:</strong> mediante el parámetro <code>RAM_ADDR_16BIT</code>, envía <strong>16 bits de dirección</strong> (2 bytes, requeridos por la FRAM Infineon de 32 KB) o <strong>24 bits</strong> (3 bytes, para el modelo de simulación <code>spiram.v</code>).</li>
-      </ul>
+      <p>
+        <strong><code>Unified_SPI_Controller.v</code></strong> unifica ambos controladores en una sola máquina de estados (FSM) que comparte <code>spi_sck</code>, <code>spi_mosi</code> y <code>spi_miso</code>, diferenciando el dispositivo activo únicamente mediante <code>spi_cs_flash_n</code> (<code>uo_out[2]</code>) y <code>spi_cs_ram_n</code> (<code>uo_out[3]</code>). Con esto se pasa de <strong>8 pines a 5 pines</strong>, liberando <code>uo_out[4]</code> (<code>mem_busy_debug</code>) y <code>uo_out[5]</code> (<code>debug_out</code>) para depuración en osciloscopio o analizador lógico.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>Antes (<code>MappedSPIFlash</code> + <code>MappedSPIRAM</code>)</th>
+              <th>Ahora (<code>Unified_SPI_Controller.v</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pines SPI usados</td>
+              <td>8 pines (dos buses independientes)</td>
+              <td><strong>5 pines</strong> (<code>SCK</code>, <code>MOSI</code>, <code>MISO</code> compartidos + 2 <code>/CS</code>)</td>
+            </tr>
+            <tr>
+              <td>Selección de dispositivo</td>
+              <td>Direcciones fijas dentro de cada módulo</td>
+              <td><strong>Desacoplado por banderas</strong> <code>cs_flash</code> (<code>cs[0]</code>) y <code>cs_ram</code> (<code>cs[4]</code>) desde <code>femto.v</code></td>
+            </tr>
+            <tr>
+              <td>Ancho de dirección RAM</td>
+              <td>Fijo en 24 bits</td>
+              <td><strong>Configurable con <code>RAM_ADDR_16BIT</code>:</strong> <code>1</code> = 16 bits (FRAM real <code>FM25V02A-G</code>) · <code>0</code> = 24 bits (<code>spiram.v</code>)</td>
+            </tr>
+            <tr>
+              <td>Secuencia de escritura</td>
+              <td>Solo lectura en Flash / escritura separada</td>
+              <td>FSM completa Modo 0: <code>WREN (0x06)</code> → <code>/CS=1</code> → <code>WRITE (0x02)</code> + dirección + 8/16/32 bits según <code>mem_wmask</code></td>
+            </tr>
+            <tr>
+              <td>Secuencia de lectura</td>
+              <td>Duplicada en dos FSM</td>
+              <td>Única FSM Modo 0: <code>READ (0x03)</code> + dirección → captura 32 bits en little-endian (<code>mem_rdata</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>¿Para qué sirve desacoplarlo del mapa de memoria?</strong> Al recibir <code>cs_flash</code> y <code>cs_ram</code> como entradas en lugar de decodificar <code>mem_addr[31:16]</code> internamente, fue posible reasignar <code>0x0001_0000</code> a la OpenRAM (pila) y mover la SPI RAM a <code>0x0041_0000</code> tocando únicamente el decodificador de <code>femto.v</code>, sin modificar una sola línea del controlador SPI.
+      </div>
 
       <div class="figure">
         <img src="assets/rtl_unified_spi_controller.png" alt="Esquemático RTL Unified_SPI_Controller" />
