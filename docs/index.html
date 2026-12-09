@@ -300,6 +300,7 @@
       border-radius: 5px;
     }
     pre {
+      position: relative;
       background: var(--bg-code);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -310,6 +311,37 @@
       margin: 0.8rem 0 1.2rem;
     }
     pre code { background: none; border: none; padding: 0; }
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.55rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    details.code-fold {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      margin: 0.9rem 0 1.2rem;
+    }
+    details.code-fold summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--accent);
+      user-select: none;
+    }
+    details.code-fold pre { margin-bottom: 0.2rem; }
+    .arch-svg { width: 100%; height: auto; display: block; }
 
     /* Figures */
     .figure {
@@ -560,6 +592,95 @@ make sim-irq          # 64 pulsos de interrupción en uart_full_demo.S (s2: 0 ->
       <p>
         El módulo top <code>tt_um_femto</code> instancia a <code>femto</code>, conectando el CPU <code>FemtoRV32</code> con el decodificador de direcciones de 16 bits superiores (<code>mem_address[31:16]</code>), la macro OpenRAM <code>stack_sram</code>, el controlador SPI compartido y el periférico UART.
       </p>
+
+      <div class="figure" style="padding: 1rem;">
+        <svg class="arch-svg" viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de bloques del SoC FemtoRV32">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf" />
+            </marker>
+          </defs>
+          <!-- Outer SoC box -->
+          <rect x="12" y="14" width="620" height="312" rx="14" fill="rgba(45,212,191,0.04)" stroke="#2dd4bf" stroke-dasharray="6 4" stroke-width="1.5" />
+          <text x="28" y="36" fill="#2dd4bf" font-size="13" font-weight="700" font-family="monospace">tt_um_femto / femto (Sky130 ASIC / FPGA)</text>
+
+          <!-- CPU -->
+          <rect x="30" y="64" width="180" height="175" rx="10" fill="#151b22" stroke="#58a6ff" stroke-width="1.8" />
+          <text x="120" y="92" text-anchor="middle" fill="#e6edf3" font-size="14" font-weight="700">FemtoRV32 Quark</text>
+          <text x="120" y="112" text-anchor="middle" fill="#8b98a5" font-size="11" font-family="monospace">RV32I + CSRs + MRET</text>
+          <rect x="46" y="128" width="148" height="38" rx="6" fill="rgba(88,166,255,0.12)" stroke="#58a6ff" stroke-width="1" />
+          <text x="120" y="145" text-anchor="middle" fill="#e6edf3" font-size="10.5" font-weight="600">IRQ Sticky Flip-Flop</text>
+          <text x="120" y="159" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">mtvec · mstatus · mepc</text>
+          <rect x="46" y="176" width="148" height="46" rx="6" fill="rgba(63,185,80,0.12)" stroke="#3fb950" stroke-width="1" />
+          <text x="120" y="194" text-anchor="middle" fill="#e6edf3" font-size="10.5" font-weight="600">Register File 32×32</text>
+          <text x="120" y="210" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">(DFF o OpenRAM 1RW)</text>
+
+          <!-- IRQ Input -->
+          <line x1="120" y1="290" x2="120" y2="241" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#arr)" />
+          <text x="120" y="308" text-anchor="middle" fill="#2dd4bf" font-size="11" font-family="monospace">ui_in[3]: interrupt_request</text>
+
+          <!-- Decoder -->
+          <rect x="248" y="92" width="122" height="118" rx="10" fill="#151b22" stroke="#2dd4bf" stroke-width="1.6" />
+          <text x="309" y="120" text-anchor="middle" fill="#e6edf3" font-size="12.5" font-weight="700">Decoder</text>
+          <text x="309" y="138" text-anchor="middle" fill="#8b98a5" font-size="10" font-family="monospace">addr[31:16]</text>
+          <text x="309" y="158" text-anchor="middle" fill="#2dd4bf" font-size="10" font-family="monospace">cs[6]: 0x0001</text>
+          <text x="309" y="173" text-anchor="middle" fill="#2dd4bf" font-size="10" font-family="monospace">cs[5]: 0x0040</text>
+          <text x="309" y="188" text-anchor="middle" fill="#2dd4bf" font-size="10" font-family="monospace">cs[0/4]: SPI</text>
+
+          <!-- CPU <-> Decoder -->
+          <line x1="210" y1="150" x2="246" y2="150" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)" />
+
+          <!-- OpenRAM 32x32 -->
+          <rect x="412" y="48" width="202" height="72" rx="10" fill="rgba(63,185,80,0.12)" stroke="#3fb950" stroke-width="1.8" />
+          <text x="513" y="72" text-anchor="middle" fill="#e6edf3" font-size="12.5" font-weight="700">OpenRAM 1RW 32×32</text>
+          <text x="513" y="90" text-anchor="middle" fill="#3fb950" font-size="10.5" font-family="monospace">0x0001_0000 · Pila (128 B)</text>
+          <text x="513" y="106" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">45,859 µm² · 1 ciclo</text>
+
+          <!-- Unified SPI Controller -->
+          <rect x="412" y="136" width="202" height="82" rx="10" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" stroke-width="1.8" />
+          <text x="513" y="160" text-anchor="middle" fill="#e6edf3" font-size="12.5" font-weight="700">Unified_SPI_Controller</text>
+          <text x="513" y="178" text-anchor="middle" fill="#2dd4bf" font-size="10" font-family="monospace">Bus SPI Compartido (5 pines)</text>
+          <text x="513" y="195" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">RAM_ADDR_16BIT: 16b / 24b</text>
+          <text x="513" y="210" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">cs_flash (0x0000) · cs_ram (0x0041)</text>
+
+          <!-- UART -->
+          <rect x="412" y="234" width="202" height="72" rx="10" fill="#151b22" stroke="#f59e0b" stroke-width="1.6" />
+          <text x="513" y="258" text-anchor="middle" fill="#e6edf3" font-size="12.5" font-weight="700">UART + LEDS</text>
+          <text x="513" y="276" text-anchor="middle" fill="#f59e0b" font-size="10" font-family="monospace">0x0040_0000 · 115200 8N1</text>
+          <text x="513" y="292" text-anchor="middle" fill="#8b98a5" font-size="9.5" font-family="monospace">TXD (uo[7]) · RXD (ui[2])</text>
+
+          <!-- Decoder to peripherals -->
+          <path d="M 370 120 L 392 120 L 392 84 L 410 84" fill="none" stroke="#2dd4bf" stroke-width="1.6" marker-end="url(#arr)" />
+          <line x1="370" y1="176" x2="410" y2="176" stroke="#2dd4bf" stroke-width="1.6" marker-end="url(#arr)" />
+          <path d="M 370 194 L 392 194 L 392 270 L 410 270" fill="none" stroke="#2dd4bf" stroke-width="1.6" marker-end="url(#arr)" />
+
+          <!-- External PCB box -->
+          <rect x="676" y="48" width="228" height="258" rx="14" fill="rgba(245,158,11,0.05)" stroke="#f59e0b" stroke-dasharray="5 4" stroke-width="1.5" />
+          <text x="790" y="72" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="700" font-family="monospace">PCB Externa (KiCad 10)</text>
+
+          <!-- Flash -->
+          <rect x="696" y="92" width="188" height="68" rx="9" fill="#151b22" stroke="#58a6ff" stroke-width="1.5" />
+          <text x="790" y="116" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="700">U2 · Flash W25Q32</text>
+          <text x="790" y="134" text-anchor="middle" fill="#8b98a5" font-size="10" font-family="monospace">Programa (0x0000) · 24b</text>
+          <text x="790" y="149" text-anchor="middle" fill="#58a6ff" font-size="9.5" font-family="monospace">/CS = uo_out[2]</text>
+
+          <!-- FRAM -->
+          <rect x="696" y="176" width="188" height="68" rx="9" fill="#151b22" stroke="#2dd4bf" stroke-width="1.5" />
+          <text x="790" y="200" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="700">U1 · FRAM FM25V02A-G</text>
+          <text x="790" y="218" text-anchor="middle" fill="#8b98a5" font-size="10" font-family="monospace">Datos 32 KB (0x0041) · 16b</text>
+          <text x="790" y="233" text-anchor="middle" fill="#2dd4bf" font-size="9.5" font-family="monospace">/CS = uo_out[3]</text>
+
+          <!-- USB-UART -->
+          <rect x="696" y="256" width="188" height="38" rx="8" fill="#151b22" stroke="#f59e0b" stroke-width="1.3" />
+          <text x="790" y="279" text-anchor="middle" fill="#e6edf3" font-size="11" font-family="monospace">J3 UART + J4 Test Points</text>
+
+          <!-- SPI wires -->
+          <path d="M 614 164 L 660 164 L 660 126 L 694 126" fill="none" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#arr)" />
+          <path d="M 660 164 L 660 210 L 694 210" fill="none" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#arr)" />
+          <line x1="614" y1="274" x2="694" y2="274" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr)" marker-start="url(#arr)" />
+        </svg>
+        <div class="figcaption">Diagrama de bloques completo del SoC <code>tt_um_femto</code> conectado a la PCB externa de pruebas (Flash + FRAM + UART).</div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -770,7 +891,77 @@ end</code></pre>
 
     <!-- VERIFICACIÓN -->
     <section id="pruebas-cocotb">
-      <h2>Verificación automática con cocotb</h2>
+      <h2>Matriz de verificación y pruebas con cocotb</h2>
+      <p>
+        Todas las funcionalidades del SoC se validaron en <strong>7 suites complementarias (3 con cocotb y 4 en Verilog puro sin cocotb)</strong>, cubriendo desde el controlador SPI unitario hasta firmware ensamblador real e interrupciones:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Suite / Prueba</th>
+              <th>Flujo</th>
+              <th>Comando</th>
+              <th>Qué valida y resultado medido</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>test_openram_regfile.py</code></td>
+              <td>cocotb</td>
+              <td><code>make cocotb-openram</code></td>
+              <td>OpenRAM <code>1RW 32×32</code> como banco de registros (2 ciclos) + monitor <code>x0=0</code> + SPI + UART</td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>test_tareas_2_3_4.py</code></td>
+              <td>cocotb</td>
+              <td><code>make cocotb-tareas</code></td>
+              <td>Pila en OpenRAM (<code>0x0001</code>) + variables en SPI RAM (<code>0x0041</code>) + UART</td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>test_calculator.py</code></td>
+              <td>cocotb</td>
+              <td><code>make cocotb-calc</code></td>
+              <td><code>calculator.S</code> real por <code>uart_rx</code>/<code>uart_tx</code>: <code>"Hello World\n3*40012\n\r"</code></td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>tb_Unified_SPI_Controller.v</code></td>
+              <td>Icarus Verilog</td>
+              <td><code>make sim-unit</code></td>
+              <td>Bus SPI compartido 24-bit: Flash <code>0x00000013</code> + RAM <code>0xDEADBEEF</code></td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>tb_fm25v02a.v</code> (16-bit)</td>
+              <td>Icarus Verilog</td>
+              <td><code>RAM_ADDR_16BIT=1</code></td>
+              <td>Protocolo exacto FRAM <code>FM25V02A-G</code> (2 bytes dir): <code>0xCAFEBABE</code></td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>tt_um_femto_TB.v</code> (calc)</td>
+              <td>Icarus Verilog</td>
+              <td><code>make sim-calc</code></td>
+              <td><code>calculator.S</code>: <strong>371</strong> accesos OpenRAM <code>32×32</code>, <code>8*9=0072</code> y <code>8*7=0056</code></td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>tt_um_femto_TB.v</code> (IRQ)</td>
+              <td>Icarus Verilog</td>
+              <td><code>make sim-irq</code></td>
+              <td><strong>64/64</strong> pulsos en <code>interrupt_request</code>, <code>s2: 0→64</code>, <code>mret</code> exacto</td>
+              <td><span class="pill-pass">PASS</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Detalle de las 3 suites automáticas en cocotb</h3>
       <p>
         Se construyeron <strong>3 suites completas en cocotb (Python 3.12 + Icarus Verilog)</strong> sobre el wrapper <code>tt_um_femto_cocotb.v</code>, con modelos comportamentales de SPI Flash (<code>0x03</code>), SPI RAM/FRAM (<code>0x06</code>/<code>0x02</code>/<code>0x03</code>), decodificador/transmisor UART 8N1 (208 ciclos/bit) y aserciones automáticas ciclo a ciclo.
       </p>
@@ -859,6 +1050,41 @@ TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
         </div>
       </div>
 
+      <details class="code-fold">
+        <summary>Ver código ensamblador RISC-V clave de <code>calculator.S</code> (uso de pila OpenRAM <code>0x10030</code>)</summary>
+        <pre><code>calculator:
+    li   sp, 0x10030         # Puntero de pila en OpenRAM 32x32 (0x0001_0000)
+loopM:
+    la   a0, command         # "Hello World\n"
+    call putstring           # Llamada anidada -> guarda ra en OpenRAM
+    call getchar             # 1er dígito
+    call putchar
+    addi a2, a0, -0x30
+    call getchar             # Operador ('*')
+    call putchar
+    call getchar             # 2do dígito
+    call putchar
+    addi t0, a0, -0x30
+    mv   a1, t0
+    mv   a0, a2
+    call mult                # a0 = a0 * a1 (guarda a3, a4, ra en pila)
+    call bin_to_bcd          # Double Dabble + putchar (pico: 10 palabras en pila)
+    j    loopM
+
+putstring:
+    addi sp, sp, -4          # push ra en OpenRAM
+    sw   ra, 0(sp)
+    mv   t2, a0
+.L1: lbu a0, 0(t2)
+    beqz a0, .L2
+    call putchar
+    addi t2, t2, 1
+    j    .L1
+.L2: lw  ra, 0(sp)           # pop ra desde OpenRAM
+    addi sp, sp, 4
+    ret</code></pre>
+      </details>
+
       <h3>C. Prueba de interrupciones — 64 de 64 pulsos (<code>make sim-irq</code>)</h3>
       <p>
         Usando el mismo testbench <code>tt_um_femto_TB.v</code> con <code>irq_demo_flash.hex</code> (compilado desde <code>uart_full_demo.S + putchar.S</code>), se inyectan <strong>64 pulsos</strong> en <code>interrupt_request</code> (<code>ui_in[3]</code>) espaciados cada 1,000 ciclos tras la inicialización de <code>mtvec</code> y <code>mstatus</code>.
@@ -870,6 +1096,24 @@ TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
         <img class="dark-bg" src="assets/sim_interrupciones_irq.png" alt="Simulación interrupciones IRQ en GTKWave" />
         <div class="figcaption">Zoom en GTKWave de una interrupción individual: pulso en <code>interrupt_request</code> → <code>interrupt_request_sticky = 1</code> → <code>interrupt_accepted = 1</code> → <code>mcause = 1</code>, <code>PC</code> salta de <code>0x0000C0</code> a <code>0x00004C</code> (<code>isr</code>) y <code>mepc</code> guarda <code>0x0000C4</code> para el retorno con <code>mret</code>.</div>
       </div>
+
+      <details class="code-fold">
+        <summary>Ver código ensamblador de configuración y rutina <code>isr:</code> (<code>uart_full_demo.S</code>)</summary>
+        <pre><code>_start:
+    li    sp, 0x10030        # Pila en OpenRAM 32x32
+    la    t0, isr            # mtvec &lt;- dirección 0x00004C
+    csrw  mtvec, t0
+    li    s2, 0              # s2 (registerFile[18]) = contador de interrupciones
+    csrsi mstatus, 8         # MIE = 1: habilita interrupciones globales
+    ...
+    la    a0, command        # Imprime "Hello World\n", "Op\n", "R=\n" mientras llegan IRQs
+    call  putstring
+    ...
+
+isr:                         # Dirección 0x00004C
+    addi  s2, s2, 1          # Incrementa contador (0 -&gt; 64)
+    mret                     # Restaura PC &lt;- mepc y limpia mcause</code></pre>
+      </details>
     </section>
 
     <section id="limitaciones">
@@ -904,6 +1148,46 @@ TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
           <img class="dark-bg" src="assets/pcb_fram_3d_bottom.png" alt="Render 3D inferior de la PCB" />
           <div class="figcaption">Vista 3D Inferior (<code>B.Cu</code>): bus horizontal SPI/UART, barra <code>+3V3</code> y plano sólido de <code>GND</code>.</div>
         </div>
+      </div>
+
+      <h3>Lista de materiales (BOM) y pinout de headers de prueba</h3>
+      <div class="grid-2">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Ref.</th><th>Valor / Referencia</th><th>Encapsulado</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>U1</code></td><td>Infineon <strong><code>FM25V02A-G</code></strong> (FRAM 32 KB, 3.3 V)</td><td>SOIC-8 (150 mil)</td></tr>
+              <tr><td><code>U2</code></td><td>Winbond <code>W25Q32</code> (Flash 32 Mbit, opcional)</td><td>SOIC-8 (150 mil)</td></tr>
+              <tr><td><code>R1–R6</code></td><td><code>10 kΩ</code> (pull-ups <code>/CS</code>, <code>/WP</code>, <code>/HOLD</code>)</td><td>SMD 0805</td></tr>
+              <tr><td><code>R7, D1</code></td><td><code>470 Ω</code> + LED indicador (<code>uo_out[6]</code>)</td><td>SMD 0805</td></tr>
+              <tr><td><code>C1</code></td><td><code>10 µF</code> (filtro bulk <code>+3V3</code>)</td><td>SMD 0805</td></tr>
+              <tr><td><code>C2, C3</code></td><td><code>100 nF</code> (desacople local <code>U1</code>/<code>U2</code>)</td><td>SMD 0805</td></tr>
+              <tr><td><code>J1, J2</code></td><td>Header PMOD 2×6 macho horizontal (45.72 mm)</td><td>2.54 mm THT</td></tr>
+              <tr><td><code>J3, J4</code></td><td>Headers 1×3 (UART) y 1×7 (Test Points)</td><td>2.54 mm THT</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Header</th><th>Pin</th><th>Señal</th><th>Uso</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>J3</code></td><td>1 / 2 / 3</td><td><code>TX</code> · <code>RX</code> · <code>GND</code></td><td>Adaptador USB-Serial 3.3 V</td></tr>
+              <tr><td><code>J4</code></td><td>1</td><td><code>SCK</code></td><td>Reloj SPI compartido</td></tr>
+              <tr><td><code>J4</code></td><td>2</td><td><code>MOSI</code></td><td>Datos CPU → Memorias</td></tr>
+              <tr><td><code>J4</code></td><td>3</td><td><code>MISO</code></td><td>Datos Memorias → CPU</td></tr>
+              <tr><td><code>J4</code></td><td>4 / 5</td><td><code>CSF</code> · <code>CSR</code></td><td><code>/CS</code> Flash y <code>/CS</code> FRAM</td></tr>
+              <tr><td><code>J4</code></td><td>6 / 7</td><td><code>BSY</code> · <code>GND</code></td><td><code>mem_busy_debug</code> + tierra</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <strong>Próximos pasos en hardware real (laboratorio / FPGA):</strong> (1) fabricar la PCB con <code>pcb_fram_femto_gerbers.zip</code> (2 capas, FR4 1.6 mm, 1 oz) y soldar <code>U1</code> (<code>FM25V02A-G</code>) + pasivos; (2) fijar <code>RAM_ADDR_16BIT = 1</code> en <code>femto.v</code> al sintetizar para la FRAM física; (3) acoplar directamente a la Tiny Tapeout Demo Board o validar desde la FPGA conectando un analizador lógico en <code>J4</code> y consola serial a 115200 baudios en <code>J3</code>.
       </div>
     </section>
 
@@ -991,6 +1275,24 @@ TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
         if (s.getBoundingClientRect().top <= 130) current = s;
       }
       links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+    });
+
+    // Botón "Copiar" automático en cada bloque <pre>
+    document.querySelectorAll('pre').forEach(pre => {
+      const btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.textContent = 'Copiar';
+      btn.addEventListener('click', async () => {
+        const text = pre.querySelector('code')?.innerText || pre.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = '✓ Copiado';
+          setTimeout(() => btn.textContent = 'Copiar', 1500);
+        } catch {
+          btn.textContent = 'Error';
+        }
+      });
+      pre.appendChild(btn);
     });
   </script>
 </body>
