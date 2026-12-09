@@ -450,8 +450,11 @@
         <span class="badge amber">PCB KiCad 10 · 0 DRC</span>
       </div>
       <h1>Documentación Técnica — SoC FemtoRV32 en Tecnología Sky130</h1>
+      <p style="font-size:0.95rem; margin-bottom:0.4rem;">
+        <strong>Autor:</strong> Juan Andrés Villanueva Garzón (<a class="link" href="https://github.com/jvillanuevag" target="_blank">@jvillanuevag</a>) · Universidad Nacional de Colombia — VLSI
+      </p>
       <p class="muted">
-        Diseño, integración de memoria SRAM compilada con <strong>OpenRAM (1 puerto <code>1RW</code>)</strong>, controlador SPI compartido para Flash + FRAM externa, soporte de interrupciones por hardware, batería completa de verificación (<strong>con cocotb y sin cocotb</strong>) y diseño de PCB en KiCad 10 para <strong>Tiny Tapeout</strong>.
+        Diseño, integración de memoria SRAM compilada con <strong>OpenRAM (1 puerto <code>1RW</code>)</strong>, controlador SPI compartido para Flash + FRAM externa, soporte de interrupciones por hardware, batería completa de verificación (<strong>con cocotb y sin cocotb</strong>) y diseño de una PCB alternativa y mejorada en KiCad 10 para <strong>Tiny Tapeout</strong>.
       </p>
 
       <div class="kpi-grid">
@@ -880,13 +883,16 @@ TESTS=1 PASS=1 FAIL=0 SKIP=0</code></pre>
 
     <!-- HARDWARE Y ENTREGABLES -->
     <section id="pcb">
-      <h2>PCB de pruebas KiCad 10 — FRAM <code>FM25V02A-G</code> + Flash <code>W25Q32</code></h2>
+      <h2>PCB Alternativa y Mejorada (KiCad 10) — FRAM <code>FM25V02A-G</code> + Flash <code>W25Q32</code></h2>
+      <div class="callout amber">
+        <strong>Versión alternativa y mejorada:</strong> esta tarjeta fue diseñada por <strong>Juan Andrés Villanueva Garzón</strong> como una <strong>propuesta alternativa y mejorada respecto a la placa propuesta por los demás integrantes</strong>, integrando en una sola PCB compacta de 2 capas tanto la FRAM soldada (<code>FM25V02A-G</code>) como la Flash de programa (<code>W25Q32</code>) sobre el bus SPI compartido de 5 pines, con puntos de prueba dedicados y acople mecánico directo a la Tiny Tapeout Demo Board.
+      </div>
       <p>
         Para validar el bus SPI compartido en hardware real con la FRAM soldada <strong>Infineon <code>FM25V02A-G</code></strong> (SOIC-8 150 mil, 32 KB, 3.3 V) y la Flash <strong><code>W25Q32</code></strong>, se diseñó una PCB de <strong>2 capas (74 × 52 mm)</strong> en <strong>KiCad 10</strong> verificada con <strong>0 errores DRC y 0 pines sin conectar</strong>.
       </p>
       <ul>
-        <li><strong>Compatibilidad mecánica exacta:</strong> headers PMOD horizontales 2×6 <code>J1</code> (<code>UI_IN</code>) y <code>J2</code> (<code>UO_OUT</code>) separados exactamente <strong>45.72 mm</strong> centro a centro para encajar en <code>J14</code> y <code>J16</code> de la Tiny Tapeout Demo Board.</li>
-        <li><strong>Componentes incluidos:</strong> <code>U1</code> (<code>FM25V02A-G</code>), <code>U2</code> (<code>W25Q32</code>), pull-ups <code>R1..R6</code> (10 kΩ) en <code>/CS</code>, <code>/WP</code> y <code>/HOLD</code>, desacople <code>C2</code>/<code>C3</code> (100 nF) + <code>C1</code> (10 µF), LED indicador <code>D1</code> + <code>R7</code> (470 Ω), header UART <code>J3</code> (<code>TX/RX/GND</code>) y tira de puntos de prueba <code>J4</code> (<code>SCK, MOSI, MISO, CSF, CSR, BSY, GND</code>).</li>
+        <li><strong>Compatibilidad mecánica exacta:</strong> headers PMOD horizontales 2×6 <code>J1</code> (<code>UI_IN</code>) y <code>J2</code> (<code>UO_OUT</code>) separados exactamente <strong>45.72 mm</strong> centro a centro para encajar directo en <code>J14</code> y <code>J16</code> de la Tiny Tapeout Demo Board (sin cables puente que degraden la señal SPI).</li>
+        <li><strong>Integridad de señal y depuración integrada:</strong> plano sólido de <code>GND</code> en <code>B.Cu</code>, desacople local (<code>C2</code>/<code>C3</code> de 100 nF + <code>C1</code> de 10 µF), pull-ups <code>R1..R6</code> (10 kΩ) en <code>/CS</code>, <code>/WP</code> y <code>/HOLD</code>, LED indicador <code>D1</code> + <code>R7</code> (470 Ω), header UART <code>J3</code> (<code>TX/RX/GND</code>) y tira de puntos de prueba <code>J4</code> (<code>SCK, MOSI, MISO, CSF, CSR, BSY, GND</code>) para osciloscopio o analizador lógico.</li>
       </ul>
 
       <div class="grid-2">
