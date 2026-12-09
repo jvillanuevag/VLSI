@@ -6,37 +6,39 @@
   <title>FemtoRV32 · VLSI — OpenRAM 1RW, Bus SPI, IRQ y PCB FRAM</title>
   <style>
     :root {
-      --bg: #0c0f12;
-      --bg-sidebar: #11161b;
-      --bg-card: #151b22;
-      --bg-code: #0a0d10;
-      --border: #232c36;
-      --text: #e6edf3;
-      --text-muted: #8b98a5;
-      --accent: #2dd4bf;
-      --accent-soft: rgba(45, 212, 191, 0.12);
-      --accent-border: rgba(45, 212, 191, 0.35);
-      --green: #3fb950;
-      --green-soft: rgba(63, 185, 80, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+      --bg: #0b1020;
+      --bg-sidebar: #0f172a;
+      --bg-card: #131c31;
+      --bg-code: #080d1a;
+      --border: #1e2d4a;
+      --text: #eef2ff;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(56, 189, 248, 0.13);
+      --accent-border: rgba(99, 102, 241, 0.42);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
     }
     [data-theme="light"] {
-      --bg: #ffffff;
-      --bg-sidebar: #f6f8fa;
-      --bg-card: #f8fafc;
+      --bg: #f8fafc;
+      --bg-sidebar: #eef2ff;
+      --bg-card: #ffffff;
       --bg-code: #f1f5f9;
-      --border: #dce3ea;
-      --text: #182026;
-      --text-muted: #5c6b77;
-      --accent: #0d9488;
-      --accent-soft: rgba(13, 148, 136, 0.10);
-      --accent-border: rgba(13, 148, 136, 0.35);
-      --green: #15803d;
-      --green-soft: rgba(21, 128, 61, 0.10);
-      --amber: #b45309;
-      --amber-soft: rgba(180, 83, 9, 0.10);
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #4f46e5;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-border: rgba(79, 70, 229, 0.35);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.10);
       --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; }
@@ -73,15 +75,16 @@
       border-bottom: 1px solid var(--border);
     }
     .chip-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: var(--accent-soft);
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.25));
       border: 1px solid var(--accent-border);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
     }
     .brand-title {
       font-weight: 700;
@@ -113,24 +116,23 @@
     }
     .nav a {
       display: block;
-      padding: 0.48rem 0.75rem;
-      border-radius: 7px;
-      border-left: 2px solid transparent;
+      padding: 0.48rem 0.85rem;
+      border-radius: 999px;
       color: var(--text-muted);
       text-decoration: none;
-      font-size: 0.89rem;
-      margin-bottom: 0.12rem;
-      transition: all 0.15s ease;
+      font-size: 0.88rem;
+      margin-bottom: 0.16rem;
+      transition: all 0.16s ease;
     }
     .nav a:hover {
       color: var(--text);
-      background: rgba(128, 128, 128, 0.08);
+      background: rgba(148, 163, 184, 0.10);
     }
     .nav a.active {
-      background: var(--accent-soft);
-      color: var(--text);
+      background: linear-gradient(90deg, rgba(56,189,248,0.20), rgba(129,140,248,0.16));
+      color: var(--accent);
       font-weight: 600;
-      border-left-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
     }
     .sidebar-footer {
       padding: 0.85rem 1rem;
@@ -216,8 +218,10 @@
     .kpi {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
       padding: 1rem 1.15rem;
+      box-shadow: var(--shadow);
     }
     .kpi-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
     .kpi-val.green { color: var(--green); }
@@ -426,16 +430,33 @@
 <body>
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="chip-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
-          <rect x="9" y="9" width="6" height="6"></rect>
-          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+      <div class="chip-icon" title="Linux / Open-Source VLSI">
+        <!-- Pingüino de Linux (Tux) SVG -->
+        <svg width="26" height="26" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Tux Linux">
+          <!-- Cuerpo negro -->
+          <ellipse cx="32" cy="36" rx="17" ry="21" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <!-- Cabeza -->
+          <circle cx="32" cy="18" r="12" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <!-- Aletas -->
+          <ellipse cx="14" cy="37" rx="4.5" ry="11" transform="rotate(14 14 37)" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+          <ellipse cx="50" cy="37" rx="4.5" ry="11" transform="rotate(-14 50 37)" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Panza blanca -->
+          <ellipse cx="32" cy="40" rx="11.5" ry="15" fill="#f8fafc"/>
+          <!-- Ojos -->
+          <ellipse cx="27.5" cy="16" rx="3" ry="3.8" fill="#ffffff"/>
+          <ellipse cx="36.5" cy="16" rx="3" ry="3.8" fill="#ffffff"/>
+          <circle cx="28.3" cy="16.5" r="1.5" fill="#0f172a"/>
+          <circle cx="35.7" cy="16.5" r="1.5" fill="#0f172a"/>
+          <!-- Pico naranja -->
+          <path d="M26 21.5 Q32 19 38 21.5 Q32 27.5 26 21.5 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>
+          <!-- Patas naranjas -->
+          <ellipse cx="23" cy="56" rx="7" ry="3.5" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>
+          <ellipse cx="41" cy="56" rx="7" ry="3.5" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>
         </svg>
       </div>
       <div>
-        <a class="brand-title" href="#inicio">FemtoRV32 · VLSI</a>
-        <span class="brand-sub">RV32I · Sky130 · OpenRAM 1RW</span>
+        <a class="brand-title" href="#inicio">VLSI · Juan Villanueva</a>
+        <span class="brand-sub">FemtoRV32 · Sky130 · Linux</span>
       </div>
     </div>
 
